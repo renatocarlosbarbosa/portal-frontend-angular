@@ -23,10 +23,18 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () =>
+          import('./features/dashboard-comercial/dashboard-comercial.component').then(
+            (m) => m.DashboardComercialComponent,
+          ),
+        title: 'Dashboard Comercial | Portal Grupo A2R2',
+      },
+      {
+        path: 'dashboard/vendas-diarias',
+        loadComponent: () =>
           import('./features/dashboard/dashboard.component').then(
             (m) => m.DashboardComponent,
           ),
-        title: 'Dashboard | Portal Grupo A2R2',
+        title: 'Vendas Diarias | Portal Grupo A2R2',
       },
       {
         path: 'vendas/produtos',
@@ -34,7 +42,7 @@ export const routes: Routes = [
           import('./features/vendas/vendas-produtos.component').then(
             (m) => m.VendasProdutosComponent,
           ),
-        title: 'Vendas por Produto | Portal Grupo A2R2',
+        title: 'Produtos Vendidos | Portal Grupo A2R2',
       },
       {
         path: 'estoque',
@@ -94,12 +102,28 @@ export const routes: Routes = [
         title: 'Cartoes | Portal Grupo A2R2',
       },
       {
+        path: 'financeiro/conciliacao-cartao',
+        loadComponent: () =>
+          import('./features/conciliacao-cartao/conciliacao-cartao-manual.component').then(
+            (m) => m.ConciliacaoCartaoManualComponent,
+          ),
+        title: 'Conciliação de Cartões | Portal Grupo A2R2',
+      },
+      {
         path: 'compras/organizacao',
         loadComponent: () =>
           import('./features/compras/compras.component').then(
             (m) => m.ComprasComponent,
           ),
         title: 'Compras | Portal Grupo A2R2',
+      },
+      {
+        path: 'compras/estoque-sacolas',
+        loadComponent: () =>
+          import('./features/compras/estoque-sacolas.component').then(
+            (m) => m.EstoqueSacolasComponent,
+          ),
+        title: 'Estoque de Sacolas | Portal Grupo A2R2',
       },
       {
         path: 'caixa',

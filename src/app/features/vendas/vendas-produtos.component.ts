@@ -47,8 +47,8 @@ export class VendasProdutosComponent {
   protected readonly carregando = signal(true);
   protected readonly erroCarregamento = signal(false);
   protected readonly ordenacao = signal<OrdenacaoVendas>({
-    coluna: 'descricaoProduto',
-    direcao: 'asc',
+    coluna: 'valorTotalLiquido',
+    direcao: 'desc',
   });
   protected readonly filtros = this.formBuilder.nonNullable.group({
     dataInicial: [this.obterDataHoje()],

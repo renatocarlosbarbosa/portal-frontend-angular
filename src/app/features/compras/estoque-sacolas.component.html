@@ -1,0 +1,265 @@
+<section class="bag-stock" aria-labelledby="bag-stock-title">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Compras</span>
+      <h1 id="bag-stock-title">Estoque de Sacolas</h1>
+      <p>Registro por loja dos itens do grupo Sacolas com fornecedor Antilhas.</p>
+    </div>
+
+    <button type="button" class="primary-button" (click)="carregarDados()" [disabled]="carregando()">
+      Atualizar
+    </button>
+  </header>
+
+  <section class="filters" [formGroup]="filtrosForm" aria-label="Filtros de estoque de sacolas">
+    <label>
+      Loja
+      <select formControlName="sapLoja">
+        <option value="todos">Todas</option>
+        @for (loja of lojas; track loja) {
+          <option [value]="loja">{{ loja }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Item ou loja
+      <input type="search" formControlName="termo" placeholder="Buscar por sacola, loja ou SAP" />
+    </label>
+
+    <label>
+      Status
+      <select formControlName="statusEstoque">
+        @for (status of statusOpcoes; track status.valor) {
+          <option [value]="status.valor">{{ status.rotulo }}</option>
+        }
+      </select>
+    </label>
+
+    <button type="button" class="ghost-button" (click)="limparFiltros()">Limpar</button>
+  </section>
+
+  @if (erro()) {
+    <p class="state-message state-message--error">{{ erro() }}</p>
+  }
+
+  @if (sucesso()) {
+    <p class="state-message state-message--success">{{ sucesso() }}</p>
+  }
+
+  <section class="summary-grid" aria-label="Resumo do estoque de sacolas">
+    <article>
+      <small>Total em estoque</small>
+      <strong>{{ formatarQuantidade(totalSacolas()) }}</strong>
+      <span>Soma das lojas filtradas</span>
+    </article>
+
+    <article>
+      <small>Itens controlados</small>
+      <strong>{{ totalItens() }}</strong>
+      <span>Sacolas Antilhas ativas</span>
+    </article>
+
+    <article>
+      <small>Atenção</small>
+      <strong>{{ totalBaixos() }}</strong>
+      <span>Linhas baixas ou zeradas</span>
+    </article>
+
+    <article>
+      <small>Ultima atualizacao</small>
+      <strong>{{ formatarDataHora(ultimaAtualizacao()) }}</strong>
+      <span>Movimento mais recente</span>
+    </article>
+  </section>
+
+  <div class="content-grid">
+    <section class="table-panel" aria-label="Lista de estoque de sacolas">
+      <div class="panel-header">
+        <div>
+          <h2>Posicao por loja</h2>
+          <p>{{ linhasOrdenadas().length }} registros</p>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" [attr.aria-sort]="ariaSort('sapLoja')">
+                <button type="button" (click)="ordenarPor('sapLoja')">
+                  Loja <span>{{ indicadorOrdenacao('sapLoja') }}</span>
+                </button>
+              </th>
+              <th scope="col" [attr.aria-sort]="ariaSort('itemDescricao')">
+                <button type="button" (click)="ordenarPor('itemDescricao')">
+                  Item <span>{{ indicadorOrdenacao('itemDescricao') }}</span>
+                </button>
+              </th>
+              <th scope="col">Un.</th>
+              <th scope="col" [attr.aria-sort]="ariaSort('quantidadeAtual')">
+                <button type="button" (click)="ordenarPor('quantidadeAtual')">
+                  Estoque <span>{{ indicadorOrdenacao('quantidadeAtual') }}</span>
+                </button>
+              </th>
+              <th scope="col" [attr.aria-sort]="ariaSort('quantidadeMinima')">
+                <button type="button" (click)="ordenarPor('quantidadeMinima')">
+                  Minimo <span>{{ indicadorOrdenacao('quantidadeMinima') }}</span>
+                </button>
+              </th>
+              <th scope="col" [attr.aria-sort]="ariaSort('statusEstoque')">
+                <button type="button" (click)="ordenarPor('statusEstoque')">
+                  Status <span>{{ indicadorOrdenacao('statusEstoque') }}</span>
+                </button>
+              </th>
+              <th scope="col" [attr.aria-sort]="ariaSort('dataContagem')">
+                <button type="button" (click)="ordenarPor('dataContagem')">
+                  Contagem <span>{{ indicadorOrdenacao('dataContagem') }}</span>
+                </button>
+              </th>
+              <th scope="col" [attr.aria-sort]="ariaSort('atualizadoEm')">
+                <button type="button" (click)="ordenarPor('atualizadoEm')">
+                  Atualizado <span>{{ indicadorOrdenacao('atualizadoEm') }}</span>
+                </button>
+              </th>
+              <th scope="col">Acao</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (carregando()) {
+              @for (linha of [1, 2, 3, 4, 5, 6]; track linha) {
+                <tr>
+                  <td colspan="9"><span class="skeleton-line"></span></td>
+                </tr>
+              }
+            } @else {
+              @for (linha of linhasOrdenadas(); track trackLinha($index, linha)) {
+                <tr>
+                  <td>
+                    <strong>{{ linha.sapLoja }}</strong>
+                    <small>{{ linha.lojaNome }}</small>
+                  </td>
+                  <td>{{ linha.itemDescricao }}</td>
+                  <td>{{ linha.unidadeSigla }}</td>
+                  <td class="number">{{ formatarQuantidade(linha.quantidadeAtual) }}</td>
+                  <td class="number">{{ formatarQuantidade(linha.quantidadeMinima) }}</td>
+                  <td><span [class]="statusClasse(linha.statusEstoque)">{{ statusRotulo(linha.statusEstoque) }}</span></td>
+                  <td>{{ formatarData(linha.dataContagem) }}</td>
+                  <td>{{ formatarDataHora(linha.atualizadoEm) }}</td>
+                  <td>
+                    <button type="button" class="icon-button" (click)="registrarLinha(linha)" title="Registrar contagem">
+                      +
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="9" class="empty">Nenhuma sacola Antilhas encontrada para os filtros atuais.</td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside class="form-panel" aria-label="Registrar estoque de sacolas">
+      <h2>Registrar contagem</h2>
+      <p>Informe a posicao atual encontrada na loja.</p>
+
+      <form [formGroup]="registroForm" (ngSubmit)="salvar()">
+        <label>
+          Loja
+          <select formControlName="sapLoja">
+            @for (loja of lojas; track loja) {
+              <option [value]="loja">{{ loja }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Item
+          <select formControlName="itemCompraId">
+            <option [value]="0">Selecione</option>
+            @for (item of itens(); track trackItem($index, item)) {
+              <option [value]="item.id">{{ item.descricao }} - {{ item.unidadeSigla }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="form-row">
+          <label>
+            Estoque atual
+            <input type="number" min="0" step="0.1" formControlName="quantidadeAtual" />
+          </label>
+
+          <label>
+            Minimo
+            <input type="number" min="0" step="0.1" formControlName="quantidadeMinima" />
+          </label>
+        </div>
+
+        <label>
+          Data da contagem
+          <input type="date" formControlName="dataContagem" />
+        </label>
+
+        <label>
+          Responsavel
+          <input type="text" formControlName="usuarioResponsavel" maxlength="120" />
+        </label>
+
+        <label>
+          Observacao
+          <textarea rows="3" formControlName="observacao"></textarea>
+        </label>
+
+        <button type="submit" class="primary-button" [disabled]="salvando()">
+          {{ salvando() ? 'Salvando...' : 'Salvar contagem' }}
+        </button>
+      </form>
+    </aside>
+  </div>
+
+  <section class="history-panel" aria-label="Historico de contagens">
+    <div class="panel-header">
+      <div>
+        <h2>Historico recente</h2>
+        <p>Ultimas contagens registradas</p>
+      </div>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Data</th>
+            <th scope="col">Loja</th>
+            <th scope="col">Item</th>
+            <th scope="col">Anterior</th>
+            <th scope="col">Movimento</th>
+            <th scope="col">Atual</th>
+            <th scope="col">Responsavel</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (movimento of movimentos(); track trackMovimento($index, movimento)) {
+            <tr>
+              <td>{{ formatarDataHora(movimento.dataMovimento) }}</td>
+              <td>{{ movimento.sapLoja }}</td>
+              <td>{{ movimento.itemDescricao }}</td>
+              <td class="number">{{ formatarQuantidade(movimento.quantidadeAnterior) }}</td>
+              <td class="number">{{ formatarQuantidade(movimento.quantidadeMovimento) }}</td>
+              <td class="number">{{ formatarQuantidade(movimento.quantidadeAtual) }}</td>
+              <td>{{ movimento.usuarioResponsavel || '-' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty">Nenhuma contagem registrada ainda.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>

@@ -1,0 +1,327 @@
+<section class="conciliation-page" aria-labelledby="conciliation-title">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Conciliação de cartões</span>
+      <h1 id="conciliation-title">Conciliação manual de recebimentos</h1>
+      <p>Compare os recebimentos das adquirentes com os créditos bancários ainda pendentes.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="secondary-action" (click)="carregarTudo()">Atualizar</button>
+      <button type="button" class="secondary-action" (click)="limparSelecao()">Limpar seleção</button>
+      <button type="button" class="primary-action" [disabled]="!conciliacaoHabilitada()" (click)="abrirConfirmacao()">
+        Conciliar selecionados
+      </button>
+    </div>
+  </header>
+
+  @if (erro()) {
+    <p class="state-message state-message--error" role="alert">{{ erro() }}</p>
+  }
+  @if (sucesso()) {
+    <p class="state-message state-message--success" role="status">{{ sucesso() }}</p>
+  }
+
+  <nav class="mobile-tabs" aria-label="Áreas da conciliação">
+    <button type="button" [class.mobile-tabs__button--active]="abaMobile() === 'adquirente'" (click)="trocarAbaMobile('adquirente')">
+      Adquirente
+    </button>
+    <button type="button" [class.mobile-tabs__button--active]="abaMobile() === 'extrato'" (click)="trocarAbaMobile('extrato')">
+      Extrato
+    </button>
+    <button type="button" [class.mobile-tabs__button--active]="abaMobile() === 'resumo'" (click)="trocarAbaMobile('resumo')">
+      Resumo
+    </button>
+  </nav>
+
+  <section class="comparison-grid">
+    <article class="data-panel" [class.data-panel--mobile-hidden]="abaMobile() !== 'adquirente'">
+      <header class="panel-header">
+        <div>
+          <h2>Recebimentos da adquirente</h2>
+          <span>{{ recebimentos().length }} registros na página</span>
+        </div>
+        <button type="button" class="secondary-action" (click)="selecionarTodosRecebimentosPagina()">Selecionar página</button>
+      </header>
+
+      <form class="filters" [formGroup]="filtrosAdquirente" (ngSubmit)="aplicarFiltrosAdquirente()">
+        <label>
+          <span>Início</span>
+          <input type="date" formControlName="dataInicial" />
+        </label>
+        <label>
+          <span>Fim</span>
+          <input type="date" formControlName="dataFinal" />
+        </label>
+        <label>
+          <span>Loja/estab.</span>
+          <select formControlName="loja">
+            <option value="">Todos</option>
+            @for (loja of lojas; track loja) {
+              <option [value]="loja">{{ loja }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Adquirente</span>
+          <input type="search" formControlName="adquirente" />
+        </label>
+        <label>
+          <span>Bandeira</span>
+          <input type="search" formControlName="bandeira" />
+        </label>
+        <label>
+          <span>Pesquisa</span>
+          <input type="search" formControlName="pesquisa" placeholder="NSU, lote ou estabelecimento" />
+        </label>
+        <label class="check-field">
+          <input type="checkbox" formControlName="somenteNaoConciliados" />
+          <span>Somente não conciliados</span>
+        </label>
+        <div class="filter-actions">
+          <button type="submit">Aplicar</button>
+          <button type="button" class="secondary-action" (click)="limparFiltrosAdquirente()">Limpar</button>
+        </div>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Recebimentos da adquirente pendentes de conciliação</caption>
+          <thead>
+            <tr>
+              <th scope="col">Sel.</th>
+              <th scope="col">Receb.</th>
+              <th scope="col">Venda</th>
+              <th scope="col">Adquirente</th>
+              <th scope="col">NSU/Lote</th>
+              <th scope="col">Modalidade</th>
+              <th scope="col">Bandeira</th>
+              <th scope="col" class="money-column">Bruto</th>
+              <th scope="col" class="money-column">Taxa</th>
+              <th scope="col" class="money-column">Líquido</th>
+              <th scope="col">Situação</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (carregandoRecebimentos()) {
+              <tr><td colspan="11" class="empty-cell">Carregando recebimentos...</td></tr>
+            } @else {
+              @for (item of recebimentos(); track trackRecebimento($index, item)) {
+                <tr [class.row--selected]="recebimentoSelecionado(item)">
+                  <td>
+                    <input
+                      type="checkbox"
+                      [checked]="recebimentoSelecionado(item)"
+                      [disabled]="item.situacao !== 'PENDENTE'"
+                      (change)="alternarRecebimento(item, $any($event.target).checked)"
+                      [attr.aria-label]="'Selecionar recebimento ' + item.origemChave"
+                    />
+                  </td>
+                  <td>{{ formatarData(item.dataRecebimento ?? item.dataVencimento) }}</td>
+                  <td>{{ formatarData(item.dataVenda) }}</td>
+                  <td class="description-cell">{{ item.adquirente ?? '-' }}</td>
+                  <td>{{ item.nsu ?? item.lote ?? '-' }}</td>
+                  <td>{{ item.modalidade ?? '-' }}</td>
+                  <td>{{ item.bandeira ?? '-' }}</td>
+                  <td class="money-column">{{ formatarMoeda(item.valorBruto) }}</td>
+                  <td class="money-column">{{ formatarMoeda(item.valorTaxa) }}</td>
+                  <td class="money-column total-cell">{{ formatarMoeda(item.valorLiquido) }}</td>
+                  <td><span class="pill">{{ item.situacao }}</span></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="11" class="empty-cell">Nenhum recebimento encontrado.</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="pager">
+        <button type="button" class="secondary-action" [disabled]="paginaRecebimentos() === 0" (click)="paginaAnterior('adquirente')">Anterior</button>
+        <span>Página {{ paginaRecebimentos() + 1 }}</span>
+        <button type="button" class="secondary-action" (click)="proximaPagina('adquirente')">Próxima</button>
+      </footer>
+    </article>
+
+    <article class="data-panel" [class.data-panel--mobile-hidden]="abaMobile() !== 'extrato'">
+      <header class="panel-header">
+        <div>
+          <h2>Lançamentos do extrato bancário</h2>
+          <span>{{ extratos().length }} registros na página</span>
+        </div>
+        <button type="button" class="secondary-action" (click)="selecionarTodosExtratosPagina()">Selecionar página</button>
+      </header>
+
+      <form class="filters" [formGroup]="filtrosExtrato" (ngSubmit)="aplicarFiltrosExtrato()">
+        <label>
+          <span>Início</span>
+          <input type="date" formControlName="dataInicial" />
+        </label>
+        <label>
+          <span>Fim</span>
+          <input type="date" formControlName="dataFinal" />
+        </label>
+        <label>
+          <span>Loja</span>
+          <select formControlName="loja">
+            <option value="">Todas</option>
+            @for (loja of lojas; track loja) {
+              <option [value]="loja">{{ loja }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Banco</span>
+          <input type="search" formControlName="banco" />
+        </label>
+        <label>
+          <span>Conta</span>
+          <input type="search" formControlName="conta" />
+        </label>
+        <label>
+          <span>Histórico</span>
+          <input type="search" formControlName="pesquisa" placeholder="Histórico, documento ou conta" />
+        </label>
+        <label class="check-field">
+          <input type="checkbox" formControlName="somenteCreditos" />
+          <span>Somente créditos</span>
+        </label>
+        <label class="check-field">
+          <input type="checkbox" formControlName="somenteNaoConciliados" />
+          <span>Somente não conciliados</span>
+        </label>
+        <div class="filter-actions">
+          <button type="submit">Aplicar</button>
+          <button type="button" class="secondary-action" (click)="limparFiltrosExtrato()">Limpar</button>
+        </div>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Créditos bancários pendentes de conciliação</caption>
+          <thead>
+            <tr>
+              <th scope="col">Sel.</th>
+              <th scope="col">Data</th>
+              <th scope="col">Loja</th>
+              <th scope="col">Banco</th>
+              <th scope="col">Conta</th>
+              <th scope="col">Histórico</th>
+              <th scope="col">Documento</th>
+              <th scope="col" class="money-column">Crédito</th>
+              <th scope="col">Situação</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (carregandoExtratos()) {
+              <tr><td colspan="9" class="empty-cell">Carregando extrato...</td></tr>
+            } @else {
+              @for (item of extratos(); track trackExtrato($index, item)) {
+                <tr [class.row--selected]="extratoSelecionado(item)">
+                  <td>
+                    <input
+                      type="checkbox"
+                      [checked]="extratoSelecionado(item)"
+                      [disabled]="item.situacao !== 'PENDENTE'"
+                      (change)="alternarExtrato(item, $any($event.target).checked)"
+                      [attr.aria-label]="'Selecionar lançamento ' + item.idExtratoBancario"
+                    />
+                  </td>
+                  <td>{{ formatarData(item.dataLancamento) }}</td>
+                  <td>{{ item.sapLoja ?? '-' }}</td>
+                  <td>{{ item.banco ?? '-' }}</td>
+                  <td>{{ item.conta ?? '-' }}</td>
+                  <td class="description-cell">{{ item.historico ?? '-' }}</td>
+                  <td>{{ item.documento ?? '-' }}</td>
+                  <td class="money-column total-cell">{{ formatarMoeda(item.valorCredito) }}</td>
+                  <td><span class="pill">{{ item.situacao }}</span></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="9" class="empty-cell">Nenhum crédito bancário encontrado.</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="pager">
+        <button type="button" class="secondary-action" [disabled]="paginaExtratos() === 0" (click)="paginaAnterior('extrato')">Anterior</button>
+        <span>Página {{ paginaExtratos() + 1 }}</span>
+        <button type="button" class="secondary-action" (click)="proximaPagina('extrato')">Próxima</button>
+      </footer>
+    </article>
+  </section>
+
+  <aside class="selection-summary" [class.selection-summary--mobile-visible]="abaMobile() === 'resumo'">
+    <div>
+      <small>Adquirente</small>
+      <strong>{{ recebimentosSelecionados().size }} | {{ formatarMoeda(totalAdquirente()) }}</strong>
+    </div>
+    <div>
+      <small>Extrato</small>
+      <strong>{{ extratosSelecionados().size }} | {{ formatarMoeda(totalExtrato()) }}</strong>
+    </div>
+    <div>
+      <small>Diferença</small>
+      <strong [class.value--positive]="valoresCompativeis()" [class.value--negative]="!valoresCompativeis()">
+        {{ formatarMoeda(diferenca()) }} ({{ percentualDiferenca().toFixed(2) }}%)
+      </strong>
+    </div>
+    <button type="button" class="primary-action" [disabled]="!conciliacaoHabilitada()" (click)="abrirConfirmacao()">
+      Conciliar selecionados
+    </button>
+  </aside>
+
+  @if (confirmacaoAberta()) {
+    <div class="modal-backdrop" role="presentation" (click)="fecharConfirmacao()"></div>
+    <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <header>
+        <div>
+          <span class="eyebrow">Confirmação</span>
+          <h2 id="confirm-title">Conciliar selecionados</h2>
+        </div>
+        <button type="button" class="icon-action" aria-label="Fechar" (click)="fecharConfirmacao()">x</button>
+      </header>
+
+      <div class="confirm-values">
+        <span>{{ recebimentosSelecionados().size }} recebimento(s): <strong>{{ formatarMoeda(totalAdquirente()) }}</strong></span>
+        <span>{{ extratosSelecionados().size }} lançamento(s): <strong>{{ formatarMoeda(totalExtrato()) }}</strong></span>
+        <span>Diferença: <strong [class.value--positive]="valoresCompativeis()" [class.value--negative]="!valoresCompativeis()">{{ formatarMoeda(diferenca()) }}</strong></span>
+      </div>
+
+      @if (validacao(); as validacaoAtual) {
+        <p class="state-message" [class.state-message--warning]="validacaoAtual.exigeJustificativa">
+          {{ validacaoAtual.mensagem }}
+        </p>
+      } @else {
+        <p class="state-message">Validando seleção...</p>
+      }
+
+      <form class="confirm-form" [formGroup]="confirmacaoForm">
+        <label>
+          <span>Responsável</span>
+          <input type="text" formControlName="usuarioResponsavel" placeholder="Opcional" />
+        </label>
+        <label>
+          <span>Observação</span>
+          <textarea rows="3" formControlName="observacao"></textarea>
+        </label>
+        <label>
+          <span>Justificativa da diferença</span>
+          <textarea rows="3" formControlName="justificativaDiferenca" (input)="validarSelecao()"></textarea>
+        </label>
+      </form>
+
+      <footer>
+        <button type="button" class="secondary-action" (click)="fecharConfirmacao()">Cancelar</button>
+        <button
+          type="button"
+          class="primary-action"
+          [disabled]="salvando() || !validacao()?.conciliacaoPermitida"
+          (click)="confirmarConciliacao()"
+        >
+          Confirmar conciliação
+        </button>
+      </footer>
+    </section>
+  }
+</section>

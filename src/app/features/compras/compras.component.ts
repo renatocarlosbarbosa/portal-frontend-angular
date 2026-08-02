@@ -824,10 +824,29 @@ export class ComprasComponent {
       return Number(valorA ?? 0) - Number(valorB ?? 0);
     }
 
+    if (this.ehDataOrdenavel(valorA) || this.ehDataOrdenavel(valorB)) {
+      return this.valorDataOrdenavel(valorA) - this.valorDataOrdenavel(valorB);
+    }
+
     return (valorA ?? '').localeCompare(valorB ?? '', 'pt-BR', {
       numeric: true,
       sensitivity: 'base',
     });
+  }
+
+  private ehDataOrdenavel(valor: string | null | undefined): boolean {
+    return typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}/.test(valor);
+  }
+
+  private valorDataOrdenavel(valor: string | null | undefined): number {
+    if (!valor) {
+      return 0;
+    }
+
+    const normalizado = valor.includes('T') ? valor : `${valor}T00:00:00`;
+    const timestamp = Date.parse(normalizado);
+
+    return Number.isNaN(timestamp) ? 0 : timestamp;
   }
 
   private direcaoInicial(coluna: ColunaOrdenacaoCompras): DirecaoOrdenacao {

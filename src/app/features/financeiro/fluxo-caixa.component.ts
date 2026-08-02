@@ -170,7 +170,7 @@ export class FluxoCaixaComponent {
 
     switch (coluna) {
       case 'data':
-        return linhaA.dataMovimento.localeCompare(linhaB.dataMovimento);
+        return this.valorData(linhaA.dataMovimento) - this.valorData(linhaB.dataMovimento);
       case 'entradas':
         return linhaA.entradas - linhaB.entradas;
       case 'saidas':
@@ -188,6 +188,17 @@ export class FluxoCaixaComponent {
     return new Date(this.hoje.getFullYear(), this.hoje.getMonth(), 1)
       .toISOString()
       .slice(0, 10);
+  }
+
+  private valorData(valor: string | null | undefined): number {
+    if (!valor) {
+      return 0;
+    }
+
+    const normalizado = valor.includes('T') ? valor : `${valor}T00:00:00`;
+    const timestamp = Date.parse(normalizado);
+
+    return Number.isNaN(timestamp) ? 0 : timestamp;
   }
 
   private obterDataHoje(): string {

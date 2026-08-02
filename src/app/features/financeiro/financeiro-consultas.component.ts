@@ -704,7 +704,7 @@ export class FinanceiroConsultasComponent {
   ): number {
     switch (coluna) {
       case 'data':
-        return this.compararTexto(itemA.dataEvento, itemB.dataEvento);
+        return this.compararData(itemA.dataEvento, itemB.dataEvento);
       case 'loja':
         return this.compararTexto(itemA.sapLoja, itemB.sapLoja);
       case 'tipo':
@@ -727,7 +727,7 @@ export class FinanceiroConsultasComponent {
   ): number {
     switch (coluna) {
       case 'vencimento':
-        return this.compararTexto(itemA.dataVencimento, itemB.dataVencimento);
+        return this.compararData(itemA.dataVencimento, itemB.dataVencimento);
       case 'tipo':
         return this.compararTexto(itemA.tipoTitulo, itemB.tipoTitulo);
       case 'loja':
@@ -753,7 +753,7 @@ export class FinanceiroConsultasComponent {
   ): number {
     switch (coluna) {
       case 'data':
-        return this.compararTexto(extratoA.dataTransacao, extratoB.dataTransacao);
+        return this.compararData(extratoA.dataTransacao, extratoB.dataTransacao);
       case 'loja':
         return this.compararTexto(extratoA.sapLoja, extratoB.sapLoja);
       case 'banco':
@@ -769,13 +769,6 @@ export class FinanceiroConsultasComponent {
     }
   }
 
-  private compararTexto(valorA: string | null | undefined, valorB: string | null | undefined): number {
-    return (valorA ?? '').localeCompare(valorB ?? '', 'pt-BR', {
-      numeric: true,
-      sensitivity: 'base',
-    });
-  }
-
   private compararCartoes(
     itemA: ConciliacaoCartaoOrigem,
     itemB: ConciliacaoCartaoOrigem,
@@ -783,7 +776,7 @@ export class FinanceiroConsultasComponent {
   ): number {
     switch (coluna) {
       case 'venda':
-        return this.compararTexto(itemA.dataVenda, itemB.dataVenda);
+        return this.compararData(itemA.dataVenda, itemB.dataVenda);
       case 'fonte':
         return this.compararTexto(this.nomeFonte(itemA.origemTabela), this.nomeFonte(itemB.origemTabela));
       case 'status':
@@ -801,6 +794,28 @@ export class FinanceiroConsultasComponent {
       case 'liquido':
         return itemA.valorLiquido - itemB.valorLiquido;
     }
+  }
+
+  private compararTexto(valorA: string | null | undefined, valorB: string | null | undefined): number {
+    return (valorA ?? '').localeCompare(valorB ?? '', 'pt-BR', {
+      numeric: true,
+      sensitivity: 'base',
+    });
+  }
+
+  private compararData(valorA: string | null | undefined, valorB: string | null | undefined): number {
+    return this.valorData(valorA) - this.valorData(valorB);
+  }
+
+  private valorData(valor: string | null | undefined): number {
+    if (!valor) {
+      return 0;
+    }
+
+    const normalizado = valor.includes('T') ? valor : `${valor}T00:00:00`;
+    const timestamp = Date.parse(normalizado);
+
+    return Number.isNaN(timestamp) ? 0 : timestamp;
   }
 
   private proximaOrdenacao<Coluna extends string>(

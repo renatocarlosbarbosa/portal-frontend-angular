@@ -1,0 +1,353 @@
+<section class="commercial-dashboard">
+  <header class="dashboard-header">
+    <div>
+      <span class="eyebrow">Dashboard Comercial</span>
+      <h1>Saude comercial das lojas</h1>
+      <p>Visao executiva de vendas, meta, margem, atendimentos e produtos com filtros cruzados.</p>
+    </div>
+    <div class="refresh-info">
+      <span>Ultima atualizacao</span>
+      <strong>{{ formatarDataHora(dashboard()?.ultimaAtualizacao) }}</strong>
+      <small>{{ dashboard()?.tempoConsultaMs ?? 0 }} ms</small>
+    </div>
+  </header>
+
+  <form class="filters" [formGroup]="filtros">
+    <label>
+      Periodo inicial
+      <input type="date" formControlName="dataInicial" />
+    </label>
+    <label>
+      Periodo final
+      <input type="date" formControlName="dataFinal" />
+    </label>
+    <label>
+      Comparacao
+      <select formControlName="comparacao">
+        @for (comparacao of comparacoes; track comparacao.valor) {
+          <option [value]="comparacao.valor">{{ comparacao.label }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Loja
+      <select formControlName="sapLoja">
+        <option value="">Todas</option>
+        @for (loja of lojas; track loja) {
+          <option [value]="loja">{{ loja }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Shopping
+      <input type="search" formControlName="shopping" placeholder="Alameda, JK..." />
+    </label>
+    <label>
+      Cidade
+      <input type="search" formControlName="cidade" placeholder="Brasilia" />
+    </label>
+    <label>
+      Marca
+      <input type="search" formControlName="marca" placeholder="Brasil Cacau" />
+    </label>
+    <div class="filter-actions">
+      <button type="button" (click)="aplicarHoje()">Hoje</button>
+      <button type="button" (click)="aplicarMesAtual()">Mes</button>
+      <button type="button" (click)="limparFiltros()">Limpar</button>
+      <button type="button" class="primary-action" (click)="atualizar()">Atualizar</button>
+    </div>
+  </form>
+
+  @if (erroCarregamento()) {
+    <p class="state-message state-message--error">Nao foi possivel carregar o dashboard comercial.</p>
+  }
+
+  @if (carregando()) {
+    <div class="skeleton-grid" aria-label="Carregando dashboard">
+      @for (item of [1, 2, 3, 4, 5, 6, 7, 8]; track item) {
+        <span></span>
+      }
+    </div>
+  } @else if (dashboard()) {
+    <section class="kpi-grid" aria-label="Indicadores comerciais">
+      @for (card of dashboard()?.cards; track trackCard($index, card)) {
+        <button type="button" class="kpi-card kpi-card--{{ card.tendencia }}" (click)="abrirDrillDown(card)">
+          <span class="kpi-card__icon">{{ card.icone.replace('pi pi-', '') }}</span>
+          <span class="kpi-card__title">{{ card.titulo }}</span>
+          <strong>{{ formatarValor(card.valorAtual, card.tipoValor) }}</strong>
+          <small>
+            Comp. {{ formatarValor(card.valorComparativo, card.tipoValor === 'meta' ? 'moeda' : card.tipoValor) }}
+            <b>{{ formatarPercentual(card.crescimentoPercentual) }}</b>
+          </small>
+          @if (card.tipoValor === 'meta') {
+            <span class="progress-track">
+              <span [style.width.%]="barraPercentual(card.realizadoMeta, card.meta)"></span>
+            </span>
+          }
+          <svg viewBox="0 0 116 38" aria-hidden="true">
+            <polyline [attr.points]="sparklinePontos(card.sparkline)" />
+          </svg>
+        </button>
+      }
+    </section>
+
+    <section class="chart-grid chart-grid--four">
+      <article class="chart-panel">
+        <h2>Evolucao das vendas</h2>
+        <div class="line-chart">
+          @for (serie of dashboard()?.graficos?.evolucaoVendas; track trackSerie($index, serie)) {
+            <button type="button" class="line-series" (click)="filtrarLoja(serie.nome)">
+              <span>{{ serie.nome }}</span>
+              <svg viewBox="0 0 320 118">
+                <polyline [attr.points]="linhaPontos(serie)" />
+              </svg>
+            </button>
+          }
+        </div>
+      </article>
+      <article class="chart-panel">
+        <h2>Ticket medio</h2>
+        <div class="line-chart">
+          @for (serie of dashboard()?.graficos?.evolucaoTicketMedio; track trackSerie($index, serie)) {
+            <div class="line-series">
+              <span>{{ serie.nome }}</span>
+              <svg viewBox="0 0 320 118"><polyline [attr.points]="linhaPontos(serie)" /></svg>
+            </div>
+          }
+        </div>
+      </article>
+      <article class="chart-panel">
+        <h2>Atendimentos</h2>
+        <div class="line-chart">
+          @for (serie of dashboard()?.graficos?.evolucaoAtendimentos; track trackSerie($index, serie)) {
+            <div class="line-series">
+              <span>{{ serie.nome }}</span>
+              <svg viewBox="0 0 320 118"><polyline [attr.points]="linhaPontos(serie)" /></svg>
+            </div>
+          }
+        </div>
+      </article>
+      <article class="chart-panel">
+        <h2>PA</h2>
+        <div class="line-chart">
+          @for (serie of dashboard()?.graficos?.evolucaoPa; track trackSerie($index, serie)) {
+            <div class="line-series">
+              <span>{{ serie.nome }}</span>
+              <svg viewBox="0 0 320 118"><polyline [attr.points]="linhaPontos(serie)" /></svg>
+            </div>
+          }
+        </div>
+      </article>
+    </section>
+
+    <section class="chart-grid chart-grid--four">
+      <article class="chart-panel">
+        <h2>Vendas por hora</h2>
+        <div class="heatmap">
+          <span></span>
+          @for (hora of horasHeatmap(); track hora) {
+            <small>{{ hora }}h</small>
+          }
+          @for (dia of diasHeatmap(); track dia) {
+            <strong>{{ dia }}</strong>
+            @for (hora of horasHeatmap(); track hora) {
+              <button
+                type="button"
+                [style.background]="corHeatmap(valorHeatmap(dia, hora))"
+                [title]="formatarMoeda(valorHeatmap(dia, hora))"
+              ></button>
+            }
+          }
+        </div>
+      </article>
+      <article class="chart-panel">
+        <h2>Ranking das lojas</h2>
+        <div class="bar-list">
+          @for (item of dashboard()?.graficos?.rankingLojas; track trackRanking($index, item)) {
+            <button type="button" (click)="filtrarLoja(item.label)">
+              <span>{{ item.label }}</span>
+              <i [style.width.%]="barraPercentual(item.valor, maximoRanking(dashboard()?.graficos?.rankingLojas ?? []))"></i>
+              <b>{{ formatarMoeda(item.valor) }}</b>
+            </button>
+          }
+        </div>
+      </article>
+      <article class="chart-panel">
+        <h2>Participacao nas vendas</h2>
+        <div class="donut-wrap">
+          <span class="donut" [style.background]="donutStyle(dashboard()?.graficos?.participacaoVendas ?? [])"></span>
+          <div>
+            @for (item of dashboard()?.graficos?.participacaoVendas; track trackDonut($index, item)) {
+              <button type="button" (click)="filtrarLoja(item.label)">
+                <span>{{ item.label }}</span>
+                <b>{{ formatarPercentual(item.percentual) }}</b>
+              </button>
+            }
+          </div>
+        </div>
+      </article>
+      <article class="chart-panel">
+        <h2>Forma de pagamento</h2>
+        <div class="donut-wrap">
+          <span class="donut" [style.background]="donutStyle(dashboard()?.graficos?.formaPagamento ?? [])"></span>
+          <div>
+            @for (item of dashboard()?.graficos?.formaPagamento; track trackDonut($index, item)) {
+              <p><span>{{ item.label }}</span><b>{{ formatarMoeda(item.valor) }}</b></p>
+            }
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="chart-grid chart-grid--four">
+      <article class="chart-panel">
+        <h2>Ano atual x anterior</h2>
+        <div class="grouped-bars">
+          @for (item of dashboard()?.graficos?.comparativoAnoAtualAnterior; track trackBarra($index, item)) {
+            <div>
+              <span>{{ item.categoria }}</span>
+              <i class="bar-current" [style.width.%]="barraPercentual(item.atual, maximoComparativo(dashboard()?.graficos?.comparativoAnoAtualAnterior ?? []))"></i>
+              <i class="bar-previous" [style.width.%]="barraPercentual(item.anterior, maximoComparativo(dashboard()?.graficos?.comparativoAnoAtualAnterior ?? []))"></i>
+            </div>
+          }
+        </div>
+      </article>
+      <article class="chart-panel">
+        <h2>Evolucao mensal</h2>
+        <svg class="area-chart" viewBox="0 0 320 118">
+          <polygon [attr.points]="areaPontos(dashboard()?.graficos?.evolucaoMensal ?? [])" />
+          <polyline [attr.points]="sparklinePontos(valoresPontos(dashboard()?.graficos?.evolucaoMensal ?? []))" />
+        </svg>
+      </article>
+      <article class="chart-panel">
+        <h2>Meta x realizado</h2>
+        <div class="bullet-list">
+          @for (item of dashboard()?.graficos?.metaRealizado; track trackBullet($index, item)) {
+            <button type="button" (click)="filtrarLoja(item.label)">
+              <span>{{ item.label }}</span>
+              <i><b [style.width.%]="barraPercentual(item.realizado, item.meta)"></b></i>
+              <strong>{{ formatarPercentual(item.meta ? (item.realizado / item.meta) * 100 : 0) }}</strong>
+            </button>
+          }
+        </div>
+      </article>
+      <article class="chart-panel">
+        <h2>Produtos mais vendidos</h2>
+        <div class="bar-list bar-list--products">
+          @for (item of dashboard()?.graficos?.produtosMaisVendidos; track trackProduto($index, item)) {
+            <p>
+              <span>{{ item.descricao }}</span>
+              <i [style.width.%]="barraPercentual(item.valor, maximoRanking(dashboard()?.graficos?.produtosMaisVendidos ?? []))"></i>
+              <b>{{ formatarNumero(item.quantidade, 1) }}</b>
+            </p>
+          }
+        </div>
+      </article>
+    </section>
+
+    <section class="summary-panel">
+      <div class="summary-toolbar">
+        <div>
+          <h2>Resumo por loja</h2>
+          <p>{{ resumoOrdenado().length }} lojas exibidas</p>
+        </div>
+        <label>
+          Pesquisa
+          <input
+            type="search"
+            [value]="termoTabela()"
+            (input)="termoTabela.set($any($event.target).value)"
+            placeholder="Loja, shopping, cidade..."
+          />
+        </label>
+        <div class="export-actions">
+          <button type="button" (click)="exportarExcel()">Excel</button>
+          <button type="button" (click)="exportarCsv()">CSV</button>
+          <button type="button" (click)="exportarPdf()">PDF</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Resumo comercial por loja</caption>
+          <thead>
+            <tr>
+              <th class="frozen" [attr.aria-sort]="ariaSort('loja')"><button type="button" class="sort-button" (click)="ordenarPor('loja')">Loja <span>{{ indicadorOrdenacao('loja') }}</span></button></th>
+              <th [attr.aria-sort]="ariaSort('valorVenda')"><button type="button" class="sort-button sort-button--number" (click)="ordenarPor('valorVenda')">Valor Venda <span>{{ indicadorOrdenacao('valorVenda') }}</span></button></th>
+              <th [attr.aria-sort]="ariaSort('meta')"><button type="button" class="sort-button sort-button--number" (click)="ordenarPor('meta')">Meta <span>{{ indicadorOrdenacao('meta') }}</span></button></th>
+              <th [attr.aria-sort]="ariaSort('percentualMeta')"><button type="button" class="sort-button sort-button--number" (click)="ordenarPor('percentualMeta')">% <span>{{ indicadorOrdenacao('percentualMeta') }}</span></button></th>
+              <th [attr.aria-sort]="ariaSort('anoAnterior')"><button type="button" class="sort-button sort-button--number" (click)="ordenarPor('anoAnterior')">Ano Anterior <span>{{ indicadorOrdenacao('anoAnterior') }}</span></button></th>
+              <th [attr.aria-sort]="ariaSort('crescimentoAnoAnterior')"><button type="button" class="sort-button sort-button--number" (click)="ordenarPor('crescimentoAnoAnterior')">% <span>{{ indicadorOrdenacao('crescimentoAnoAnterior') }}</span></button></th>
+              <th [attr.aria-sort]="ariaSort('ticketMedio')"><button type="button" class="sort-button sort-button--number" (click)="ordenarPor('ticketMedio')">Ticket Medio <span>{{ indicadorOrdenacao('ticketMedio') }}</span></button></th>
+              <th [attr.aria-sort]="ariaSort('pa')"><button type="button" class="sort-button sort-button--number" (click)="ordenarPor('pa')">PA <span>{{ indicadorOrdenacao('pa') }}</span></button></th>
+              <th [attr.aria-sort]="ariaSort('atendimentos')"><button type="button" class="sort-button sort-button--number" (click)="ordenarPor('atendimentos')">Atendimentos <span>{{ indicadorOrdenacao('atendimentos') }}</span></button></th>
+              <th [attr.aria-sort]="ariaSort('margem')"><button type="button" class="sort-button sort-button--number" (click)="ordenarPor('margem')">Margem <span>{{ indicadorOrdenacao('margem') }}</span></button></th>
+              <th [attr.aria-sort]="ariaSort('lucro')"><button type="button" class="sort-button sort-button--number" (click)="ordenarPor('lucro')">Lucro <span>{{ indicadorOrdenacao('lucro') }}</span></button></th>
+              <th [attr.aria-sort]="ariaSort('variacao')"><button type="button" class="sort-button sort-button--number" (click)="ordenarPor('variacao')">Variacao <span>{{ indicadorOrdenacao('variacao') }}</span></button></th>
+              <th [attr.aria-sort]="ariaSort('ranking')"><button type="button" class="sort-button sort-button--number" (click)="ordenarPor('ranking')">Ranking <span>{{ indicadorOrdenacao('ranking') }}</span></button></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (linha of resumoOrdenado(); track trackLinha($index, linha)) {
+              <tr (click)="abrirDrillLoja(linha.loja)">
+                <th class="frozen" scope="row">{{ linha.loja }}<small>{{ linha.shopping }}</small></th>
+                <td>{{ formatarMoeda(linha.valorVenda) }}</td>
+                <td>{{ formatarMoeda(linha.meta) }}</td>
+                <td>{{ formatarPercentual(linha.percentualMeta) }}</td>
+                <td>{{ formatarMoeda(linha.anoAnterior) }}</td>
+                <td [class.value-negative]="linha.crescimentoAnoAnterior < 0" [class.value-positive]="linha.crescimentoAnoAnterior >= 0">{{ formatarPercentual(linha.crescimentoAnoAnterior) }}</td>
+                <td>{{ formatarMoeda(linha.ticketMedio) }}</td>
+                <td>{{ formatarNumero(linha.pa, 2) }}</td>
+                <td>{{ formatarNumero(linha.atendimentos) }}</td>
+                <td>{{ formatarPercentual(linha.margem) }}</td>
+                <td>{{ formatarMoeda(linha.lucro) }}</td>
+                <td [class.value-negative]="linha.variacao < 0" [class.value-positive]="linha.variacao >= 0">{{ formatarPercentual(linha.variacao) }}</td>
+                <td>{{ linha.ranking }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="13" class="empty-cell">Nenhuma loja encontrada para os filtros atuais.</td></tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th class="frozen">Total</th>
+              <td>{{ formatarMoeda(totalizadores().valorVenda) }}</td>
+              <td>{{ formatarMoeda(totalizadores().meta) }}</td>
+              <td>{{ formatarPercentual(totalizadores().percentualMeta) }}</td>
+              <td>{{ formatarMoeda(totalizadores().anoAnterior) }}</td>
+              <td>{{ formatarPercentual(totalizadores().crescimentoAnoAnterior) }}</td>
+              <td>{{ formatarMoeda(totalizadores().ticketMedio) }}</td>
+              <td>{{ formatarNumero(totalizadores().pa, 2) }}</td>
+              <td>{{ formatarNumero(totalizadores().atendimentos) }}</td>
+              <td>{{ formatarPercentual(totalizadores().margem) }}</td>
+              <td>{{ formatarMoeda(totalizadores().lucro) }}</td>
+              <td>{{ formatarPercentual(totalizadores().variacao) }}</td>
+              <td>-</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (drillDown(); as drill) {
+    <button type="button" class="modal-backdrop" aria-label="Fechar drill-down" (click)="fecharDrillDown()"></button>
+    <aside class="drill-modal" role="dialog" aria-modal="true">
+      <header>
+        <div>
+          <span class="eyebrow">{{ drill.nivel }}</span>
+          <h2>{{ drill.titulo }}</h2>
+        </div>
+        <button type="button" (click)="fecharDrillDown()">Fechar</button>
+      </header>
+      <div class="drill-list">
+        @for (linha of drill.linhas; track linha.titulo + linha.valor) {
+          <button type="button">
+            <span>{{ linha.titulo }}<small>{{ linha.detalhe }}</small></span>
+            <strong>{{ linha.valor }}</strong>
+          </button>
+        }
+      </div>
+    </aside>
+  }
+</section>

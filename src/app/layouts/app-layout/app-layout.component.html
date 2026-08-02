@@ -11,18 +11,30 @@
     </a>
 
     <nav class="menu" aria-label="Modulos">
-      <a routerLink="/dashboard" routerLinkActive="menu__item--active" class="menu__item">
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="menu__item--active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="menu__item"
+      >
         <span class="menu__icon" aria-hidden="true"><img src="/grupoa2r2.png" alt="" /></span>
         <span>
           <strong>Dashboard</strong>
-          <small>Vendas diarias</small>
+          <small>Comercial executivo</small>
+        </span>
+      </a>
+      <a routerLink="/dashboard/vendas-diarias" routerLinkActive="menu__item--active" class="menu__item">
+        <span class="menu__icon" aria-hidden="true"><img src="/grupoa2r2.png" alt="" /></span>
+        <span>
+          <strong>Vendas diarias</strong>
+          <small>Resumo por loja</small>
         </span>
       </a>
       <a routerLink="/vendas/produtos" routerLinkActive="menu__item--active" class="menu__item">
         <span class="menu__icon" aria-hidden="true"><img src="/grupoa2r2.png" alt="" /></span>
         <span>
-          <strong>Vendas</strong>
-          <small>Produto vendido</small>
+          <strong>Produtos vendidos</strong>
+          <small>Itens por loja</small>
         </span>
       </a>
       <a routerLink="/estoque" routerLinkActive="menu__item--active" class="menu__item">
@@ -60,6 +72,13 @@
           <small>Vendas e recebimentos</small>
         </span>
       </a>
+      <a routerLink="/financeiro/conciliacao-cartao" routerLinkActive="menu__item--active" class="menu__item">
+        <span class="menu__icon" aria-hidden="true"><img src="/grupoa2r2.png" alt="" /></span>
+        <span>
+          <strong>Conciliação Cartão</strong>
+          <small>Manual adquirente x banco</small>
+        </span>
+      </a>
       <a routerLink="/caixa/contagem" routerLinkActive="menu__item--active" class="menu__item">
         <span class="menu__icon" aria-hidden="true"><img src="/grupoa2r2.png" alt="" /></span>
         <span>
@@ -72,6 +91,13 @@
         <span>
           <strong>Compras</strong>
           <small>Insumos e apoio</small>
+        </span>
+      </a>
+      <a routerLink="/compras/estoque-sacolas" routerLinkActive="menu__item--active" class="menu__item">
+        <span class="menu__icon" aria-hidden="true"><img src="/grupoa2r2.png" alt="" /></span>
+        <span>
+          <strong>Estoque Sacolas</strong>
+          <small>Antilhas por loja</small>
         </span>
       </a>
     </nav>
