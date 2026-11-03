@@ -10,7 +10,7 @@ import { DiaResumoVendas, VendasResumoDiario } from './vendas-resumo-diario';
 export class VendasDashboardService {
   private readonly httpClient = inject(HttpClient);
 
-  listarResumoPorDia(dias = 7): Observable<readonly DiaResumoVendas[]> {
+  listarResumoPorDia(dias = 8): Observable<readonly DiaResumoVendas[]> {
     return this.httpClient
       .get<readonly VendasResumoDiario[]>('/api/vendas/resumo-diario', {
         params: {
@@ -49,7 +49,6 @@ export class VendasDashboardService {
       data,
       dataLabel: this.formatarData(data),
       totalizadores: [
-        { label: 'Valor total bruto', value: this.formatarMoeda(valorTotalBruto) },
         { label: 'Valor total liquido', value: this.formatarMoeda(valorTotalLiquido) },
         { label: 'Cupons emitidos', value: this.formatarNumero(cuponsEmitidos) },
         { label: 'Tiquete medio', value: this.formatarMoeda(tiqueteMedio) },
@@ -57,6 +56,7 @@ export class VendasDashboardService {
           label: 'Quantidade por atendimento',
           value: this.formatarDecimal(quantidadePorAtendimento),
         },
+        { label: 'Valor total bruto', value: this.formatarMoeda(valorTotalBruto) },
       ],
       lojas: vendas
         .slice()
@@ -65,7 +65,6 @@ export class VendasDashboardService {
           sapLoja: venda.sapLoja,
           dataHoraMovimentacao: this.formatarDataHora(venda.dataHoraMovimentacao),
           indicadores: [
-            { label: 'Valor total bruto', value: this.formatarMoeda(venda.valorTotalBruto) },
             {
               label: 'Valor total liquido',
               value: this.formatarMoeda(venda.valorTotalLiquido),
@@ -76,6 +75,7 @@ export class VendasDashboardService {
               label: 'Quantidade por atendimento',
               value: this.formatarDecimal(venda.quantidadePorAtendimento),
             },
+            { label: 'Valor total bruto', value: this.formatarMoeda(venda.valorTotalBruto) },
           ],
         })),
     };

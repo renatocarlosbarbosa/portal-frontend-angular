@@ -9,6 +9,7 @@ import {
   ValidacaoConciliacao,
 } from './conciliacao-cartao-manual';
 import { ConciliacaoCartaoManualService } from './conciliacao-cartao-manual.service';
+import { formatarDataInputLocal } from '../../shared/date-utils';
 
 type AbaMobile = 'adquirente' | 'extrato' | 'resumo';
 
@@ -385,10 +386,10 @@ export class ConciliacaoCartaoManualComponent {
 
   private obterPrimeiroDiaMes(): string {
     const hoje = new Date();
-    return new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString().slice(0, 10);
+    return formatarDataInputLocal(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
   }
 
   private obterDataHoje(): string {
-    return new Date().toISOString().slice(0, 10);
+    return formatarDataInputLocal();
   }
 }

@@ -11,6 +11,7 @@ import {
   MovimentoEstoqueSacola,
 } from './estoque-sacolas';
 import { EstoqueSacolasService } from './estoque-sacolas.service';
+import { formatarDataInputLocal } from '../../shared/date-utils';
 
 type SortDirection = 'asc' | 'desc';
 type EstoqueSacolaSortColumn =
@@ -358,6 +359,6 @@ export class EstoqueSacolasComponent {
   }
 
   private dataAtual(): string {
-    return new Date().toISOString().slice(0, 10);
+    return formatarDataInputLocal();
   }
 }

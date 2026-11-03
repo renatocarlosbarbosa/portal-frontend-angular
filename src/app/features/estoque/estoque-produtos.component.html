@@ -12,7 +12,7 @@
           id="stock-search"
           type="search"
           [formControl]="filtro"
-          placeholder="Descricao, EAN, ID ou grupo"
+          placeholder="Descricao, ID ou grupo"
           autocomplete="off"
         />
       </label>
@@ -32,6 +32,26 @@
           <option value="todos">Todos</option>
         </select>
       </label>
+      <label class="search-field" for="stock-quantity">
+        <span>Estoque</span>
+        <select id="stock-quantity" [formControl]="filtroQuantidade">
+          <option value="todos">Todos</option>
+          <option value="com-estoque">Diferente de zero</option>
+          <option value="sem-estoque">Igual a zero</option>
+        </select>
+      </label>
+      <label class="search-field" for="stock-store">
+        <span>Loja</span>
+        <select id="stock-store" [formControl]="filtroLoja">
+          <option value="todas">Todas</option>
+          @for (loja of matriz().lojas; track loja) {
+            <option [value]="loja">{{ loja }}</option>
+          }
+        </select>
+      </label>
+      <button type="button" class="secondary-action" (click)="exportarInventarioCiss()">
+        Exportar TXT
+      </button>
       <button type="button" class="secondary-action" (click)="limparFiltro()">Limpar</button>
     </div>
   </header>
@@ -43,12 +63,12 @@
       <p class="state-message state-message--error" role="alert">
         Nao foi possivel carregar as informacoes de estoque agora.
       </p>
-    } @else if (matriz().linhas.length === 0) {
+    } @else if (linhasFiltradas().length === 0) {
       <p class="state-message">Nenhum produto encontrado para o filtro informado.</p>
     } @else {
       <div class="matrix-summary">
-        <span>{{ matriz().linhas.length }} produtos</span>
-        <span>{{ matriz().lojas.length }} lojas</span>
+        <span>{{ linhasFiltradas().length }} produtos</span>
+        <span>{{ lojasExibidas().length }} lojas</span>
         <span>{{ formatarQuantidade(totalQuantidade()) }} unidades</span>
       </div>
 
@@ -59,16 +79,16 @@
           </caption>
           <thead>
             <tr>
+              <th scope="col" [attr.aria-sort]="ariaSort('idProduto')">
+                <button type="button" class="sort-button" (click)="ordenarPorIdProduto()">
+                  Cod Produto
+                  <span aria-hidden="true">{{ indicadorOrdenacao('idProduto') }}</span>
+                </button>
+              </th>
               <th scope="col" class="product-column" [attr.aria-sort]="ariaSort('produto')">
                 <button type="button" class="sort-button sort-button--product" (click)="ordenarPorProduto()">
                   Produto
                   <span aria-hidden="true">{{ indicadorOrdenacao('produto') }}</span>
-                </button>
-              </th>
-              <th scope="col" [attr.aria-sort]="ariaSort('ean')">
-                <button type="button" class="sort-button" (click)="ordenarPorEan()">
-                  EAN
-                  <span aria-hidden="true">{{ indicadorOrdenacao('ean') }}</span>
                 </button>
               </th>
               <th scope="col" [attr.aria-sort]="ariaSort('subgrupo')">
@@ -77,7 +97,7 @@
                   <span aria-hidden="true">{{ indicadorOrdenacao('subgrupo') }}</span>
                 </button>
               </th>
-              @for (loja of matriz().lojas; track loja) {
+              @for (loja of lojasExibidas(); track loja) {
                 <th scope="col" class="quantity-column" [attr.aria-sort]="ariaSort(colunaLoja(loja))">
                   <button type="button" class="sort-button sort-button--number" (click)="ordenarPorLoja(loja)">
                     {{ loja }}
@@ -96,13 +116,12 @@
           <tbody>
             @for (linha of linhasOrdenadas(); track linha.idProduto) {
               <tr>
+                <td>{{ linha.idProduto }}</td>
                 <th scope="row" class="product-column">
                   <strong>{{ linha.descricaoProduto }}</strong>
-                  <small>ID {{ linha.idProduto }}</small>
                 </th>
-                <td>{{ linha.numeroEan ?? '-' }}</td>
                 <td>{{ linha.subgrupoNome ?? '-' }}</td>
-                @for (loja of matriz().lojas; track loja) {
+                @for (loja of lojasExibidas(); track loja) {
                   <td class="quantity-column">
                     {{ formatarQuantidade(linha.quantidadePorLoja[loja]) }}
                   </td>

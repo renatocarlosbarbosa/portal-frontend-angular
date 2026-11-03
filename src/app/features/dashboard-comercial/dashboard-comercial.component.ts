@@ -18,6 +18,7 @@ import {
   TipoValorIndicador,
 } from './dashboard-comercial';
 import { DashboardComercialService } from './dashboard-comercial.service';
+import { formatarDataInputLocal } from '../../shared/date-utils';
 
 type DirecaoOrdenacao = 'asc' | 'desc';
 type ColunaResumo =
@@ -475,10 +476,10 @@ export class DashboardComercialComponent {
   }
 
   private obterDataHoje(): string {
-    return this.hoje.toISOString().slice(0, 10);
+    return formatarDataInputLocal(this.hoje);
   }
 
   private obterInicioMes(): string {
-    return new Date(this.hoje.getFullYear(), this.hoje.getMonth(), 1).toISOString().slice(0, 10);
+    return formatarDataInputLocal(new Date(this.hoje.getFullYear(), this.hoje.getMonth(), 1));
   }
 }

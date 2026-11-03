@@ -16,8 +16,10 @@ import {
 import { ProdutoEstoqueFlagFiltro, ProdutoEstoqueLinha } from './produto-estoque';
 import { ProdutoEstoqueService } from './produto-estoque.service';
 
-type EstoqueSortColumn = 'produto' | 'ean' | 'subgrupo' | 'total' | `loja:${string}`;
+type EstoqueSortColumn = 'idProduto' | 'produto' | 'subgrupo' | 'total' | `loja:${string}`;
 type SortDirection = 'asc' | 'desc';
+type EstoqueQuantidadeFiltro = 'todos' | 'com-estoque' | 'sem-estoque';
+type EstoqueLojaFiltro = 'todas' | string;
 
 interface EstoqueSortState {
   readonly column: EstoqueSortColumn;
@@ -37,6 +39,16 @@ export class EstoqueProdutosComponent {
   protected readonly filtro = new FormControl('', { nonNullable: true });
   protected readonly filtroAtivo = new FormControl<ProdutoEstoqueFlagFiltro>('true', { nonNullable: true });
   protected readonly filtroAtivoVenda = new FormControl<ProdutoEstoqueFlagFiltro>('true', { nonNullable: true });
+  protected readonly filtroQuantidade = new FormControl<EstoqueQuantidadeFiltro>('todos', { nonNullable: true });
+  protected readonly filtroLoja = new FormControl<EstoqueLojaFiltro>('todas', { nonNullable: true });
+  protected readonly filtroQuantidadeValor = toSignal(
+    this.filtroQuantidade.valueChanges.pipe(startWith(this.filtroQuantidade.value)),
+    { initialValue: this.filtroQuantidade.value },
+  );
+  protected readonly filtroLojaValor = toSignal(
+    this.filtroLoja.valueChanges.pipe(startWith(this.filtroLoja.value)),
+    { initialValue: this.filtroLoja.value },
+  );
   protected readonly carregando = signal(true);
   protected readonly erroCarregamento = signal(false);
   protected readonly ordenacao = signal<EstoqueSortState>({
@@ -73,13 +85,35 @@ export class EstoqueProdutosComponent {
     ),
     { initialValue: { lojas: [], linhas: [] } },
   );
+  protected readonly linhasFiltradas = computed(() => {
+    const filtroQuantidade = this.filtroQuantidadeValor();
+
+    if (filtroQuantidade === 'com-estoque') {
+      return this.matriz().linhas.filter((linha) => this.quantidadeLinhaFiltroLoja(linha) !== 0);
+    }
+
+    if (filtroQuantidade === 'sem-estoque') {
+      return this.matriz().linhas.filter((linha) => this.quantidadeLinhaFiltroLoja(linha) === 0);
+    }
+
+    return this.matriz().linhas;
+  });
   protected readonly totalQuantidade = computed(() =>
-    this.matriz().linhas.reduce((total, linha) => total + linha.total, 0),
+    this.linhasFiltradas().reduce((total, linha) => total + this.quantidadeLinhaFiltroLoja(linha), 0),
   );
+  protected readonly lojasExibidas = computed(() => {
+    const lojaSelecionada = this.filtroLojaValor();
+
+    if (lojaSelecionada !== 'todas') {
+      return this.matriz().lojas.some((loja) => loja === lojaSelecionada) ? [lojaSelecionada] : [];
+    }
+
+    return this.matriz().lojas;
+  });
   protected readonly linhasOrdenadas = computed(() => {
     const estado = this.ordenacao();
 
-    return [...this.matriz().linhas].sort((linhaA, linhaB) => {
+    return [...this.linhasFiltradas()].sort((linhaA, linhaB) => {
       const resultado = this.compararLinhas(linhaA, linhaB, estado.column);
 
       return estado.direction === 'asc' ? resultado : resultado * -1;
@@ -98,6 +132,54 @@ export class EstoqueProdutosComponent {
     this.filtro.setValue('');
     this.filtroAtivo.setValue('true');
     this.filtroAtivoVenda.setValue('true');
+    this.filtroQuantidade.setValue('todos');
+    this.filtroLoja.setValue('todas');
+  }
+
+  protected async exportarInventarioCiss(): Promise<void> {
+    const conteudo = this.gerarConteudoInventarioCiss();
+    const nomeArquivo = `inventario-ciss-${new Date().toISOString().slice(0, 10)}.txt`;
+
+    const janela = window as Window & {
+      showSaveFilePicker?: (options: {
+        suggestedName: string;
+        types: Array<{
+          description: string;
+          accept: Record<string, string[]>;
+        }>;
+      }) => Promise<{
+        createWritable: () => Promise<{
+          write: (conteudo: Blob) => Promise<void>;
+          close: () => Promise<void>;
+        }>;
+      }>;
+    };
+
+    if (janela.showSaveFilePicker) {
+      try {
+        const arquivo = await janela.showSaveFilePicker({
+          suggestedName: nomeArquivo,
+          types: [
+            {
+              description: 'Arquivo TXT',
+              accept: {
+                'text/plain': ['.txt'],
+              },
+            },
+          ],
+        });
+        const escrita = await arquivo.createWritable();
+        await escrita.write(this.criarBlobInventario(conteudo));
+        await escrita.close();
+        return;
+      } catch (erro) {
+        if (erro instanceof DOMException && erro.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    this.baixarArquivo(nomeArquivo, conteudo);
   }
 
   protected ordenarPorLoja(sapLoja: string): void {
@@ -112,8 +194,8 @@ export class EstoqueProdutosComponent {
     this.alternarOrdenacao('produto');
   }
 
-  protected ordenarPorEan(): void {
-    this.alternarOrdenacao('ean');
+  protected ordenarPorIdProduto(): void {
+    this.alternarOrdenacao('idProduto');
   }
 
   protected ordenarPorSubgrupo(): void {
@@ -149,7 +231,7 @@ export class EstoqueProdutosComponent {
       if (estadoAtual.column !== coluna) {
         return {
           column: coluna,
-          direction: coluna === 'produto' || coluna === 'ean' || coluna === 'subgrupo' ? 'asc' : 'desc',
+          direction: coluna === 'produto' || coluna === 'subgrupo' ? 'asc' : 'desc',
         };
       }
 
@@ -165,12 +247,12 @@ export class EstoqueProdutosComponent {
     linhaB: ProdutoEstoqueLinha,
     coluna: EstoqueSortColumn,
   ): number {
-    if (coluna === 'produto') {
-      return linhaA.descricaoProduto.localeCompare(linhaB.descricaoProduto, 'pt-BR');
+    if (coluna === 'idProduto') {
+      return linhaA.idProduto - linhaB.idProduto;
     }
 
-    if (coluna === 'ean') {
-      return (linhaA.numeroEan ?? '').localeCompare(linhaB.numeroEan ?? '', 'pt-BR', { numeric: true });
+    if (coluna === 'produto') {
+      return linhaA.descricaoProduto.localeCompare(linhaB.descricaoProduto, 'pt-BR');
     }
 
     if (coluna === 'subgrupo') {
@@ -184,5 +266,39 @@ export class EstoqueProdutosComponent {
     const sapLoja = coluna.replace('loja:', '');
 
     return (linhaA.quantidadePorLoja[sapLoja] ?? 0) - (linhaB.quantidadePorLoja[sapLoja] ?? 0);
+  }
+
+  private quantidadeLinhaFiltroLoja(linha: ProdutoEstoqueLinha): number {
+    const lojaSelecionada = this.filtroLojaValor();
+
+    if (lojaSelecionada !== 'todas') {
+      return linha.quantidadePorLoja[lojaSelecionada] ?? 0;
+    }
+
+    return linha.total;
+  }
+
+  private gerarConteudoInventarioCiss(): string {
+    const linhas = this.linhasOrdenadas()
+      .map((linha) => linha.numeroEan?.trim())
+      .filter((ean): ean is string => Boolean(ean))
+      .map((ean) => `${ean};0,000000;0,1;`);
+
+    return ['Codigo de barras;Quantidade;Custo;', ...linhas].join('\r\n');
+  }
+
+  private criarBlobInventario(conteudo: string): Blob {
+    return new Blob([conteudo], {
+      type: 'text/plain;charset=utf-8',
+    });
+  }
+
+  private baixarArquivo(nomeArquivo: string, conteudo: string): void {
+    const url = URL.createObjectURL(this.criarBlobInventario(conteudo));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = nomeArquivo;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 }

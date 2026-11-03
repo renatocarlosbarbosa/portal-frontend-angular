@@ -11,14 +11,21 @@
   display: grid;
   align-items: end;
   gap: 16px;
-  grid-template-columns: minmax(0, 1fr) minmax(520px, 760px);
+  grid-template-columns: minmax(0, 1fr) minmax(760px, 1100px);
 }
 
 .search-actions {
   display: grid;
   align-items: end;
   gap: 8px;
-  grid-template-columns: minmax(220px, 1fr) minmax(110px, 130px) minmax(130px, 150px) auto;
+  grid-template-columns:
+    minmax(220px, 1fr)
+    minmax(96px, 115px)
+    minmax(118px, 135px)
+    minmax(150px, 170px)
+    minmax(96px, 115px)
+    auto
+    auto;
 }
 
 .eyebrow {

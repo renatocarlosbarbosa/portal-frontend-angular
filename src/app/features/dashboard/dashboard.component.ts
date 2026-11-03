@@ -82,6 +82,11 @@ export class DashboardComponent {
     return this.diasExpandidos().has(data);
   }
 
+  protected diaSemana(data: string): string {
+    const diasSemana = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
+    return diasSemana[new Date(`${data}T12:00:00`).getDay()];
+  }
+
   protected alternarTodos(): void {
     if (this.todosExpandidos()) {
       this.diasExpandidos.set(new Set());

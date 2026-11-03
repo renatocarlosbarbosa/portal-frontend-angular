@@ -15,10 +15,9 @@ export class VendasProdutosService {
     dataFinal: string;
     sapLoja?: string | null;
     termo?: string | null;
-    limite?: number;
   }): Observable<readonly VendaProdutoResumo[]> {
     return this.httpClient.get<readonly VendaProdutoResumo[]>('/api/vendas/produtos', {
-      params: this.criarParams({ limite: 1500, ...filtros }),
+      params: this.criarParams(filtros),
     });
   }
 

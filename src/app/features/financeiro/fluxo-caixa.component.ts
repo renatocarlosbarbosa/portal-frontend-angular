@@ -14,6 +14,7 @@ import {
 
 import { FluxoCaixaService } from './fluxo-caixa.service';
 import { FluxoCaixaLinha } from './fluxo-caixa';
+import { formatarDataInputLocal } from '../../shared/date-utils';
 
 type DirecaoOrdenacao = 'asc' | 'desc';
 type ColunaOrdenacaoFluxo = 'data' | 'entradas' | 'saidas' | 'saldo' | 'saldoAcumulado' | `loja:${string}`;
@@ -120,7 +121,7 @@ export class FluxoCaixaComponent {
 
     this.filtros.setValue({
       dataInicial: this.obterDataHoje(),
-      dataFinal: dataFinal.toISOString().slice(0, 10),
+      dataFinal: formatarDataInputLocal(dataFinal),
     });
   }
 
@@ -185,9 +186,7 @@ export class FluxoCaixaComponent {
   }
 
   private obterPrimeiroDiaMes(): string {
-    return new Date(this.hoje.getFullYear(), this.hoje.getMonth(), 1)
-      .toISOString()
-      .slice(0, 10);
+    return formatarDataInputLocal(new Date(this.hoje.getFullYear(), this.hoje.getMonth(), 1));
   }
 
   private valorData(valor: string | null | undefined): number {
@@ -202,6 +201,6 @@ export class FluxoCaixaComponent {
   }
 
   private obterDataHoje(): string {
-    return this.hoje.toISOString().slice(0, 10);
+    return formatarDataInputLocal(this.hoje);
   }
 }

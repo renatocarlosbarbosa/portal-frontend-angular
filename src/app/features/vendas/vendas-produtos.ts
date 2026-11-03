@@ -10,6 +10,12 @@ export interface VendaProdutoResumo {
   readonly valorTotalBruto: number;
   readonly valorDesconto: number;
   readonly valorTotalLiquido: number;
+  readonly secaoId: number | null;
+  readonly secaoNome: string | null;
+  readonly grupoId: number | null;
+  readonly grupoNome: string | null;
+  readonly subgrupoId: number | null;
+  readonly subgrupoNome: string | null;
 }
 
 export interface VendasProdutosLoja {

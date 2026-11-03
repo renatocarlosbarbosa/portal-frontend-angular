@@ -11,24 +11,42 @@ import {
   tap,
 } from 'rxjs';
 
-import { VendaProdutoResumo, VendasProdutosLoja } from './vendas-produtos';
+import { VendaProdutoResumo } from './vendas-produtos';
+import {
+  alternarFiltroHierarquia,
+  filtrarVendasPorHierarquia,
+  resumirHierarquiaVendas,
+  type FiltrosHierarquiaVendas,
+  type NivelHierarquia,
+  type ResumoHierarquiaVendas,
+} from './vendas-produtos-resumo';
 import { VendasProdutosService } from './vendas-produtos.service';
+import { formatarDataInputLocal } from '../../shared/date-utils';
 
 type DirecaoOrdenacao = 'asc' | 'desc';
+type ColunaResumo = 'secao' | 'grupo' | 'subgrupo' | 'valorLiquido' | 'percentual';
 type ColunaOrdenacaoVendas =
   | 'idProduto'
-  | 'codigoSap'
   | 'descricaoProduto'
-  | 'ncm'
-  | 'unidade'
   | 'quantidade'
   | 'valorTotalBruto'
   | 'valorDesconto'
-  | 'valorTotalLiquido';
+  | 'valorTotalLiquido'
+  | `loja:${string}`;
 
 interface OrdenacaoVendas {
   readonly coluna: ColunaOrdenacaoVendas;
   readonly direcao: DirecaoOrdenacao;
+}
+
+interface VendaProdutoMatrizLinha {
+  readonly idProduto: number;
+  readonly descricaoProduto: string | null;
+  readonly quantidadePorLoja: Readonly<Record<string, number>>;
+  readonly quantidade: number;
+  readonly valorTotalBruto: number;
+  readonly valorDesconto: number;
+  readonly valorTotalLiquido: number;
 }
 
 @Component({
@@ -46,6 +64,15 @@ export class VendasProdutosComponent {
   protected readonly lojas = ['101260', '101261', '101266', '107005'];
   protected readonly carregando = signal(true);
   protected readonly erroCarregamento = signal(false);
+  protected readonly filtrosResumo = signal<FiltrosHierarquiaVendas>({});
+  protected readonly filtrosResumoAtivos = computed(() => {
+    const nomes = { secao: 'Secao', grupo: 'Grupo', subgrupo: 'Subgrupo' };
+    const niveis: readonly NivelHierarquia[] = ['secao', 'grupo', 'subgrupo'];
+    return niveis.flatMap((nivel) => {
+      const filtro = this.filtrosResumo()[nivel];
+      return filtro ? [{ nivel, rotulo: `${nomes[nivel]}: ${filtro.rotulo}` }] : [];
+    });
+  });
   protected readonly ordenacao = signal<OrdenacaoVendas>({
     coluna: 'valorTotalLiquido',
     direcao: 'desc',
@@ -56,7 +83,7 @@ export class VendasProdutosComponent {
     sapLoja: [''],
     termo: [''],
   });
-  protected readonly vendas = toSignal(
+  private readonly vendasConsultadas = toSignal(
     this.filtros.valueChanges.pipe(
       startWith(this.filtros.getRawValue()),
       debounceTime(300),
@@ -84,7 +111,12 @@ export class VendasProdutosComponent {
     ),
     { initialValue: [] },
   );
-  protected readonly lojasAgrupadas = computed(() => this.agruparPorLoja(this.vendas()));
+  protected readonly vendas = computed(() =>
+    filtrarVendasPorHierarquia(this.vendasConsultadas(), this.filtrosResumo()),
+  );
+  protected readonly lojasMatriz = computed(() => this.listarLojasMatriz(this.vendas()));
+  protected readonly produtosMatriz = computed(() => this.montarMatrizProdutos(this.vendas()));
+  protected readonly totalProdutosExibidos = computed(() => this.produtosMatriz().length);
   protected readonly totalQuantidade = computed(() =>
     this.vendas().reduce((total, venda) => total + venda.quantidade, 0),
   );
@@ -97,6 +129,66 @@ export class VendasProdutosComponent {
   protected readonly totalLiquido = computed(() =>
     this.vendas().reduce((total, venda) => total + venda.valorTotalLiquido, 0),
   );
+  protected readonly ordenacaoResumo = signal<{ coluna: ColunaResumo; direcao: DirecaoOrdenacao }>({
+    coluna: 'valorLiquido', direcao: 'desc',
+  });
+  protected readonly resumoHierarquia = computed(() => {
+    const { coluna, direcao } = this.ordenacaoResumo();
+    return resumirHierarquiaVendas(this.vendas()).slice().sort((a, b) => {
+      const comparacao = coluna === 'valorLiquido' || coluna === 'percentual'
+        ? (a[coluna] ?? 0) - (b[coluna] ?? 0)
+        : a[coluna].localeCompare(b[coluna], 'pt-BR', { numeric: true, sensitivity: 'base' });
+      return comparacao === 0
+        ? a.chave.localeCompare(b.chave)
+        : comparacao * (direcao === 'asc' ? 1 : -1);
+    });
+  });
+
+  protected ordenarResumo(coluna: ColunaResumo): void {
+    const atual = this.ordenacaoResumo();
+    this.ordenacaoResumo.set({
+      coluna,
+      direcao: atual.coluna === coluna
+        ? (atual.direcao === 'asc' ? 'desc' : 'asc')
+        : (coluna === 'valorLiquido' || coluna === 'percentual' ? 'desc' : 'asc'),
+    });
+  }
+
+  protected alternarFiltroResumo(nivel: NivelHierarquia, resumo: ResumoHierarquiaVendas): void {
+    this.filtrosResumo.update((filtros) => alternarFiltroHierarquia(filtros, nivel, resumo));
+  }
+
+  protected filtroResumoAtivo(nivel: NivelHierarquia, resumo: ResumoHierarquiaVendas): boolean {
+    return this.filtrosResumo()[nivel]?.chave === resumo.chaves[nivel];
+  }
+
+  protected tituloFiltroResumo(nivel: NivelHierarquia, resumo: ResumoHierarquiaVendas): string {
+    return `${this.filtroResumoAtivo(nivel, resumo) ? 'Remover filtro' : 'Filtrar'}: ${resumo[nivel]}`;
+  }
+
+  protected removerFiltroResumo(nivel: NivelHierarquia): void {
+    this.filtrosResumo.update((filtros) => {
+      const novos = { ...filtros };
+      delete novos[nivel];
+      return novos;
+    });
+  }
+
+  protected ariaSortResumo(coluna: ColunaResumo): 'ascending' | 'descending' | 'none' {
+    const atual = this.ordenacaoResumo();
+    return atual.coluna !== coluna ? 'none' : atual.direcao === 'asc' ? 'ascending' : 'descending';
+  }
+
+  protected indicadorResumo(coluna: ColunaResumo): string {
+    const ordem = this.ariaSortResumo(coluna);
+    return ordem === 'none' ? '-' : ordem === 'ascending' ? '^' : 'v';
+  }
+
+  protected formatarPercentual(valor: number | null): string {
+    return valor === null ? '-' : `${valor.toLocaleString('pt-BR', {
+      minimumFractionDigits: 2, maximumFractionDigits: 2,
+    })}%`;
+  }
 
   protected aplicarHoje(): void {
     const hoje = this.obterDataHoje();
@@ -108,12 +200,13 @@ export class VendasProdutosComponent {
 
   protected aplicarMesAtual(): void {
     this.filtros.patchValue({
-      dataInicial: new Date(this.hoje.getFullYear(), this.hoje.getMonth(), 1).toISOString().slice(0, 10),
+      dataInicial: formatarDataInputLocal(new Date(this.hoje.getFullYear(), this.hoje.getMonth(), 1)),
       dataFinal: this.obterDataHoje(),
     });
   }
 
   protected limparFiltros(): void {
+    this.filtrosResumo.set({});
     this.filtros.patchValue({
       sapLoja: '',
       termo: '',
@@ -132,12 +225,23 @@ export class VendasProdutosComponent {
     return this.vendasProdutosService.formatarData(data);
   }
 
-  protected trackLoja(_: number, loja: VendasProdutosLoja): string {
-    return loja.sapLoja;
+  protected totalQuantidadeLoja(sapLoja: string): number {
+    return this.produtosMatriz().reduce(
+      (total, produto) => total + (produto.quantidadePorLoja[sapLoja] ?? 0),
+      0,
+    );
   }
 
-  protected trackProduto(_: number, venda: VendaProdutoResumo): string {
-    return `${venda.sapLoja}-${venda.dataMovimentacao}-${venda.idProduto}-${venda.codigoSap ?? ''}`;
+  protected trackProdutoMatriz(_: number, venda: VendaProdutoMatrizLinha): string {
+    return `${venda.idProduto}-${venda.descricaoProduto ?? ''}`;
+  }
+
+  protected colunaLoja(sapLoja: string): ColunaOrdenacaoVendas {
+    return `loja:${sapLoja}`;
+  }
+
+  protected ordenarPorLoja(sapLoja: string): void {
+    this.ordenarPor(`loja:${sapLoja}`);
   }
 
   protected ordenarPor(coluna: ColunaOrdenacaoVendas): void {
@@ -177,65 +281,88 @@ export class VendasProdutosComponent {
     return ordenacao.direcao === 'asc' ? 'ascending' : 'descending';
   }
 
-  private agruparPorLoja(vendas: readonly VendaProdutoResumo[]): readonly VendasProdutosLoja[] {
-    const grupos = new Map<string, VendaProdutoResumo[]>();
+  private listarLojasMatriz(vendas: readonly VendaProdutoResumo[]): readonly string[] {
+    const lojas = Array.from(new Set(vendas.map((venda) => venda.sapLoja))).sort((lojaA, lojaB) =>
+      lojaA.localeCompare(lojaB, 'pt-BR', { numeric: true }),
+    );
+
+    if (lojas.length > 0) {
+      return lojas;
+    }
+
+    const lojaFiltrada = this.filtros.controls.sapLoja.value;
+
+    return lojaFiltrada ? [lojaFiltrada] : this.lojas;
+  }
+
+  private montarMatrizProdutos(vendas: readonly VendaProdutoResumo[]): readonly VendaProdutoMatrizLinha[] {
+    const produtos = new Map<string, VendaProdutoMatrizLinha>();
     const ordenacao = this.ordenacao();
 
     for (const venda of vendas) {
-      const itens = grupos.get(venda.sapLoja) ?? [];
-      grupos.set(venda.sapLoja, [...itens, venda]);
+      const chave = `${venda.idProduto}|${venda.descricaoProduto ?? ''}`;
+      const itemAtual = produtos.get(chave);
+
+      if (!itemAtual) {
+        produtos.set(chave, {
+          idProduto: venda.idProduto,
+          descricaoProduto: venda.descricaoProduto,
+          quantidadePorLoja: {
+            [venda.sapLoja]: venda.quantidade,
+          },
+          quantidade: venda.quantidade,
+          valorTotalBruto: venda.valorTotalBruto,
+          valorDesconto: venda.valorDesconto,
+          valorTotalLiquido: venda.valorTotalLiquido,
+        });
+        continue;
+      }
+
+      produtos.set(chave, {
+        ...itemAtual,
+        quantidadePorLoja: {
+          ...itemAtual.quantidadePorLoja,
+          [venda.sapLoja]: (itemAtual.quantidadePorLoja[venda.sapLoja] ?? 0) + venda.quantidade,
+        },
+        quantidade: itemAtual.quantidade + venda.quantidade,
+        valorTotalBruto: itemAtual.valorTotalBruto + venda.valorTotalBruto,
+        valorDesconto: itemAtual.valorDesconto + venda.valorDesconto,
+        valorTotalLiquido: itemAtual.valorTotalLiquido + venda.valorTotalLiquido,
+      });
     }
 
-    return Array.from(grupos.entries())
-      .sort(([lojaA], [lojaB]) => lojaA.localeCompare(lojaB))
-      .map(([sapLoja, itens]) => ({
-        sapLoja,
-        itens: itens.slice().sort((a, b) => {
-          const comparacao = this.compararVendas(a, b, ordenacao.coluna);
-          return ordenacao.direcao === 'asc' ? comparacao : comparacao * -1;
-        }),
-        quantidade: this.somar(itens, 'quantidade'),
-        valorTotalBruto: this.somar(itens, 'valorTotalBruto'),
-        valorDesconto: this.somar(itens, 'valorDesconto'),
-        valorTotalLiquido: this.somar(itens, 'valorTotalLiquido'),
-      }));
-  }
-
-  private compararVendas(
-    vendaA: VendaProdutoResumo,
-    vendaB: VendaProdutoResumo,
-    coluna: ColunaOrdenacaoVendas,
-  ): number {
-    switch (coluna) {
-      case 'idProduto':
-      case 'quantidade':
-      case 'valorTotalBruto':
-      case 'valorDesconto':
-      case 'valorTotalLiquido':
-        return vendaA[coluna] - vendaB[coluna];
-      case 'codigoSap':
-      case 'descricaoProduto':
-      case 'ncm':
-      case 'unidade':
-        return this.compararTexto(vendaA[coluna], vendaB[coluna]);
-    }
-  }
-
-  private compararTexto(valorA: string | null | undefined, valorB: string | null | undefined): number {
-    return (valorA ?? '').localeCompare(valorB ?? '', 'pt-BR', {
-      numeric: true,
-      sensitivity: 'base',
+    return Array.from(produtos.values()).sort((a, b) => {
+      const comparacao = this.compararVendas(a, b, ordenacao.coluna);
+      return ordenacao.direcao === 'asc' ? comparacao : comparacao * -1;
     });
   }
 
-  private somar(
-    vendas: readonly VendaProdutoResumo[],
-    campo: 'quantidade' | 'valorTotalBruto' | 'valorDesconto' | 'valorTotalLiquido',
+  private compararVendas(
+    vendaA: VendaProdutoMatrizLinha,
+    vendaB: VendaProdutoMatrizLinha,
+    coluna: ColunaOrdenacaoVendas,
   ): number {
-    return vendas.reduce((total, venda) => total + venda[campo], 0);
+    if (coluna === 'idProduto') {
+      return vendaA.idProduto - vendaB.idProduto;
+    }
+
+    if (coluna === 'descricaoProduto') {
+      return (vendaA.descricaoProduto ?? '').localeCompare(vendaB.descricaoProduto ?? '', 'pt-BR', {
+        numeric: true,
+        sensitivity: 'base',
+      });
+    }
+
+    if (coluna === 'quantidade' || coluna === 'valorTotalBruto' || coluna === 'valorDesconto' || coluna === 'valorTotalLiquido') {
+      return vendaA[coluna] - vendaB[coluna];
+    }
+
+    const sapLoja = coluna.replace('loja:', '');
+
+    return (vendaA.quantidadePorLoja[sapLoja] ?? 0) - (vendaB.quantidadePorLoja[sapLoja] ?? 0);
   }
 
   private obterDataHoje(): string {
-    return this.hoje.toISOString().slice(0, 10);
+    return formatarDataInputLocal(this.hoje);
   }
 }

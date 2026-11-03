@@ -31,7 +31,7 @@
             id="sales-search"
             type="search"
             formControlName="termo"
-            placeholder="Codigo, SAP, descricao ou NCM"
+            placeholder="Descricao, ID ou grupo"
             autocomplete="off"
           />
         </label>
@@ -44,14 +44,27 @@
     </div>
   </header>
 
+  @if (filtrosResumoAtivos().length > 0) {
+    <div class="hierarchy-filters" role="group" aria-label="Filtros de hierarquia ativos">
+      @for (filtro of filtrosResumoAtivos(); track filtro.nivel) {
+        <button type="button" class="hierarchy-filter-tag"
+          [attr.aria-label]="'Remover filtro ' + filtro.rotulo"
+          [title]="'Remover filtro ' + filtro.rotulo"
+          (click)="removerFiltroResumo(filtro.nivel)">
+          {{ filtro.rotulo }} <span aria-hidden="true">&times;</span>
+        </button>
+      }
+    </div>
+  }
+
   <section class="summary-grid" aria-label="Totais de vendas por produto">
     <article>
       <small>Produtos</small>
-      <strong>{{ vendas().length }}</strong>
+      <strong>{{ totalProdutosExibidos() }}</strong>
     </article>
     <article>
       <small>Lojas</small>
-      <strong>{{ lojasAgrupadas().length }}</strong>
+      <strong>{{ lojasMatriz().length }}</strong>
     </article>
     <article>
       <small>Quantidade</small>
@@ -83,12 +96,13 @@
     } @else {
       <div class="report-meta">
         <span>Periodo: {{ formatarData(filtros.controls.dataInicial.value) }} a {{ formatarData(filtros.controls.dataFinal.value) }}</span>
+        <span>Quantidades por loja</span>
         <span>Atualizado no portal</span>
       </div>
 
       <div class="table-wrap">
         <table>
-          <caption>Relatorio de vendas por produto agrupado por loja</caption>
+          <caption>Relatorio de produtos vendidos com quantidade por loja</caption>
           <thead>
             <tr>
               <th scope="col" class="code-column" [attr.aria-sort]="ariaSort('idProduto')">
@@ -96,27 +110,19 @@
                   Cod Produto <span>{{ indicadorOrdenacao('idProduto') }}</span>
                 </button>
               </th>
-              <th scope="col" class="sap-column" [attr.aria-sort]="ariaSort('codigoSap')">
-                <button type="button" class="sort-button" (click)="ordenarPor('codigoSap')">
-                  Cod. SAP <span>{{ indicadorOrdenacao('codigoSap') }}</span>
-                </button>
-              </th>
               <th scope="col" class="description-column" [attr.aria-sort]="ariaSort('descricaoProduto')">
                 <button type="button" class="sort-button" (click)="ordenarPor('descricaoProduto')">
                   Descricao <span>{{ indicadorOrdenacao('descricaoProduto') }}</span>
                 </button>
               </th>
-              <th scope="col" [attr.aria-sort]="ariaSort('ncm')">
-                <button type="button" class="sort-button" (click)="ordenarPor('ncm')">
-                  NCM <span>{{ indicadorOrdenacao('ncm') }}</span>
-                </button>
-              </th>
-              <th scope="col" [attr.aria-sort]="ariaSort('unidade')">
-                <button type="button" class="sort-button" (click)="ordenarPor('unidade')">
-                  UN. <span>{{ indicadorOrdenacao('unidade') }}</span>
-                </button>
-              </th>
-              <th scope="col" class="number-column" [attr.aria-sort]="ariaSort('quantidade')">
+              @for (loja of lojasMatriz(); track loja) {
+                <th scope="col" class="number-column" [attr.aria-sort]="ariaSort(colunaLoja(loja))">
+                  <button type="button" class="sort-button sort-button--number" (click)="ordenarPorLoja(loja)">
+                    {{ loja }} <span>{{ indicadorOrdenacao(colunaLoja(loja)) }}</span>
+                  </button>
+                </th>
+              }
+              <th scope="col" class="number-column total-column" [attr.aria-sort]="ariaSort('quantidade')">
                 <button type="button" class="sort-button sort-button--number" (click)="ordenarPor('quantidade')">
                   Quant. <span>{{ indicadorOrdenacao('quantidade') }}</span>
                 </button>
@@ -139,36 +145,109 @@
             </tr>
           </thead>
           <tbody>
-            @for (loja of lojasAgrupadas(); track trackLoja($index, loja)) {
-              <tr class="store-row">
-                <th scope="rowgroup" colspan="9">
-                  LOJA {{ loja.sapLoja }}
-                </th>
-              </tr>
-              @for (venda of loja.itens; track trackProduto($index, venda)) {
-                <tr>
-                  <td class="code-column">{{ venda.idProduto }}</td>
-                  <td class="sap-column">{{ venda.codigoSap ?? '-' }}</td>
-                  <td class="description-column">{{ venda.descricaoProduto ?? '-' }}</td>
-                  <td>{{ venda.ncm ?? '-' }}</td>
-                  <td>{{ venda.unidade ?? '-' }}</td>
-                  <td class="number-column">{{ formatarQuantidade(venda.quantidade) }}</td>
-                  <td class="money-column">{{ formatarMoeda(venda.valorTotalBruto) }}</td>
-                  <td class="money-column">{{ formatarMoeda(venda.valorDesconto) }}</td>
-                  <td class="money-column total-cell">{{ formatarMoeda(venda.valorTotalLiquido) }}</td>
-                </tr>
-              }
-              <tr class="store-total-row">
-                <td colspan="5">Total da loja {{ loja.sapLoja }}</td>
-                <td class="number-column">{{ formatarQuantidade(loja.quantidade) }}</td>
-                <td class="money-column">{{ formatarMoeda(loja.valorTotalBruto) }}</td>
-                <td class="money-column">{{ formatarMoeda(loja.valorDesconto) }}</td>
-                <td class="money-column">{{ formatarMoeda(loja.valorTotalLiquido) }}</td>
+            @for (venda of produtosMatriz(); track trackProdutoMatriz($index, venda)) {
+              <tr>
+                <td class="code-column">{{ venda.idProduto }}</td>
+                <td class="description-column">{{ venda.descricaoProduto ?? '-' }}</td>
+                @for (loja of lojasMatriz(); track loja) {
+                  <td class="number-column">
+                    {{ formatarQuantidade(venda.quantidadePorLoja[loja]) }}
+                  </td>
+                }
+                <td class="number-column total-column">{{ formatarQuantidade(venda.quantidade) }}</td>
+                <td class="money-column">{{ formatarMoeda(venda.valorTotalBruto) }}</td>
+                <td class="money-column">{{ formatarMoeda(venda.valorDesconto) }}</td>
+                <td class="money-column total-cell">{{ formatarMoeda(venda.valorTotalLiquido) }}</td>
               </tr>
             }
+            <tr class="store-total-row">
+              <td colspan="2">Total geral</td>
+              @for (loja of lojasMatriz(); track loja) {
+                <td class="number-column">
+                  {{ formatarQuantidade(totalQuantidadeLoja(loja)) }}
+                </td>
+              }
+              <td class="number-column">{{ formatarQuantidade(totalQuantidade()) }}</td>
+              <td class="money-column">{{ formatarMoeda(totalBruto()) }}</td>
+              <td class="money-column">{{ formatarMoeda(totalDesconto()) }}</td>
+              <td class="money-column">{{ formatarMoeda(totalLiquido()) }}</td>
+            </tr>
           </tbody>
         </table>
       </div>
+      <section class="hierarchy-summary" aria-labelledby="hierarchy-summary-title">
+        <h2 id="hierarchy-summary-title">Resumo por secao, grupo e subgrupo</h2>
+        <div class="table-wrap">
+          <table class="hierarchy-table">
+            <caption>Resumo dos produtos exibidos por secao, grupo e subgrupo</caption>
+            <thead>
+              <tr>
+                <th scope="col" [attr.aria-sort]="ariaSortResumo('secao')">
+                  <button type="button" class="sort-button" (click)="ordenarResumo('secao')">
+                    Secao <span>{{ indicadorResumo('secao') }}</span>
+                  </button>
+                </th>
+                <th scope="col" [attr.aria-sort]="ariaSortResumo('grupo')">
+                  <button type="button" class="sort-button" (click)="ordenarResumo('grupo')">
+                    Grupo <span>{{ indicadorResumo('grupo') }}</span>
+                  </button>
+                </th>
+                <th scope="col" [attr.aria-sort]="ariaSortResumo('subgrupo')">
+                  <button type="button" class="sort-button" (click)="ordenarResumo('subgrupo')">
+                    Subgrupo <span>{{ indicadorResumo('subgrupo') }}</span>
+                  </button>
+                </th>
+                <th scope="col" class="money-column" [attr.aria-sort]="ariaSortResumo('valorLiquido')">
+                  <button type="button" class="sort-button sort-button--number" (click)="ordenarResumo('valorLiquido')">
+                    Valor liquido <span>{{ indicadorResumo('valorLiquido') }}</span>
+                  </button>
+                </th>
+                <th scope="col" class="number-column" [attr.aria-sort]="ariaSortResumo('percentual')">
+                  <button type="button" class="sort-button sort-button--number" (click)="ordenarResumo('percentual')">
+                    % sobre total <span>{{ indicadorResumo('percentual') }}</span>
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (resumo of resumoHierarquia(); track resumo.chave) {
+                <tr>
+                  <td>
+                    <button type="button" class="hierarchy-filter-button"
+                      [class.is-active]="filtroResumoAtivo('secao', resumo)"
+                      [attr.aria-pressed]="filtroResumoAtivo('secao', resumo)"
+                      [title]="tituloFiltroResumo('secao', resumo)"
+                      (click)="alternarFiltroResumo('secao', resumo)">{{ resumo.secao }}</button>
+                  </td>
+                  <td>
+                    <button type="button" class="hierarchy-filter-button"
+                      [class.is-active]="filtroResumoAtivo('grupo', resumo)"
+                      [attr.aria-pressed]="filtroResumoAtivo('grupo', resumo)"
+                      [title]="tituloFiltroResumo('grupo', resumo)"
+                      (click)="alternarFiltroResumo('grupo', resumo)">{{ resumo.grupo }}</button>
+                  </td>
+                  <td>
+                    <button type="button" class="hierarchy-filter-button"
+                      [class.is-active]="filtroResumoAtivo('subgrupo', resumo)"
+                      [attr.aria-pressed]="filtroResumoAtivo('subgrupo', resumo)"
+                      [title]="tituloFiltroResumo('subgrupo', resumo)"
+                      (click)="alternarFiltroResumo('subgrupo', resumo)">{{ resumo.subgrupo }}</button>
+                  </td>
+                  <td class="money-column">{{ formatarMoeda(resumo.valorLiquido) }}</td>
+                  <td class="number-column">{{ formatarPercentual(resumo.percentual) }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="store-total-row">
+                <th scope="row" colspan="3">Total geral</th>
+                <td class="money-column">{{ formatarMoeda(totalLiquido()) }}</td>
+                <td class="number-column">{{ formatarPercentual(totalLiquido() === 0 ? null : 100) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
     }
   </section>
 </section>

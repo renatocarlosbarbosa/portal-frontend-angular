@@ -16,6 +16,7 @@ import {
   PedidoCompraResumo,
 } from './compras';
 import { ComprasService } from './compras.service';
+import { formatarDataInputLocal } from '../../shared/date-utils';
 
 type AbaCompras =
   | 'organizacao'
@@ -858,6 +859,6 @@ export class ComprasComponent {
   }
 
   private obterDataHoje(): string {
-    return new Date().toISOString().slice(0, 10);
+    return formatarDataInputLocal();
   }
 }

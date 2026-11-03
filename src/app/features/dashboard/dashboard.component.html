@@ -35,7 +35,10 @@
           (click)="alternarDia(dia.data)"
         >
           <span class="day-card__date">
-            <strong>{{ dia.dataLabel }}</strong>
+            <span class="day-card__date-line">
+              <strong>{{ dia.dataLabel }}</strong>
+              <small>{{ diaSemana(dia.data) }}</small>
+            </span>
             <small>{{ dia.lojas.length }} lojas</small>
           </span>
 

@@ -128,6 +128,101 @@ h1 {
   gap: 8px;
 }
 
+.hierarchy-summary {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.hierarchy-summary h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.hierarchy-table {
+  min-width: 660px;
+}
+
+.hierarchy-table td:nth-child(-n + 3) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.hierarchy-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hierarchy-filter-tag,
+.hierarchy-filter-button {
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.hierarchy-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-color: var(--color-border);
+  background: rgb(255 255 255 / 86%);
+  color: var(--color-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.hierarchy-filter-tag span {
+  display: inline-flex;
+  flex: 0 0 20px;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-left: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.hierarchy-filter-button {
+  min-height: 32px;
+  max-width: 100%;
+  padding: 4px 6px;
+  background: transparent;
+  color: var(--color-text);
+}
+
+.hierarchy-filter-button.is-active {
+  background: rgb(0 113 227 / 8%);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.hierarchy-filter-button:hover {
+  background: rgb(0 113 227 / 8%);
+  color: var(--color-primary);
+}
+
+.hierarchy-filter-tag:hover {
+  border-color: var(--color-primary);
+  background: rgb(0 113 227 / 8%);
+}
+
+.hierarchy-filter-button:focus-visible,
+.hierarchy-filter-tag:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .state-message {
   margin: 0;
   padding: 14px;
@@ -163,7 +258,7 @@ h1 {
 
 table {
   width: 100%;
-  min-width: 1060px;
+  min-width: 980px;
   border-collapse: collapse;
   font-size: 0.78rem;
 }
@@ -250,10 +345,6 @@ tbody tr:hover:not(.store-row):not(.store-total-row) {
 
 .code-column {
   width: 88px;
-}
-
-.sap-column {
-  width: 116px;
 }
 
 .description-column {

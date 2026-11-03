@@ -25,6 +25,7 @@ import {
   TipoLancamentoBancario,
 } from './financeiro-consultas';
 import { FinanceiroConsultasService } from './financeiro-consultas.service';
+import { formatarDataInputLocal } from '../../shared/date-utils';
 
 type AbaFinanceira = 'fluxo' | 'contas' | 'extrato' | 'cartoes';
 type DirecaoOrdenacao = 'asc' | 'desc';
@@ -301,7 +302,7 @@ export class FinanceiroConsultasComponent {
     dataInicial.setDate(dataInicial.getDate() - 30);
 
     this.filtros.patchValue({
-      dataInicial: dataInicial.toISOString().slice(0, 10),
+      dataInicial: formatarDataInputLocal(dataInicial),
       dataFinal: this.obterDataHoje(),
     });
   }
@@ -963,12 +964,10 @@ export class FinanceiroConsultasComponent {
   }
 
   private obterPrimeiroDiaMes(): string {
-    return new Date(this.hoje.getFullYear(), this.hoje.getMonth(), 1)
-      .toISOString()
-      .slice(0, 10);
+    return formatarDataInputLocal(new Date(this.hoje.getFullYear(), this.hoje.getMonth(), 1));
   }
 
   private obterDataHoje(): string {
-    return this.hoje.toISOString().slice(0, 10);
+    return formatarDataInputLocal(this.hoje);
   }
 }
