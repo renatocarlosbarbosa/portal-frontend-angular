@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { adminGuard } from './core/auth/admin.guard';
 import { authGuard } from './core/auth/auth.guard';
 import { AppLayoutComponent } from './layouts/app-layout/app-layout.component';
 
@@ -43,6 +44,13 @@ export const routes: Routes = [
             (m) => m.VendasProdutosComponent,
           ),
         title: 'Produtos Vendidos | Portal Grupo A2R2',
+      },
+      {
+        path: 'ia/administracao',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./features/ia/ia-administracao.component')
+          .then(m => m.IaAdministracaoComponent),
+        title: 'Administração da IA | Portal Grupo A2R2',
       },
       {
         path: 'estoque',

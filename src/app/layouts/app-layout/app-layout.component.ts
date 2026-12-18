@@ -14,4 +14,5 @@ export class AppLayoutComponent {
   private readonly authService = inject(AuthService);
 
   protected readonly user = this.authService.user;
+  protected readonly isAdmin = this.authService.isAdmin;
 }

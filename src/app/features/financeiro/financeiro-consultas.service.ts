@@ -10,6 +10,8 @@ import {
   ConciliacaoExtratoOrigem,
   ContaFinanceiraOrigem,
   ExtratoBancarioRateio,
+  ExtratoResumo,
+  ExtratoResumoFiltros,
   FinanceiroConsultasPainel,
   FluxoCaixaOrigemDiario,
   IndicadorFinanceiro,
@@ -30,6 +32,7 @@ export class FinanceiroConsultasService {
     sapLoja?: string | null;
     tipoLancamentoId?: number | string | null;
     classificacao?: string | null;
+    natureza?: string | null;
     limite?: number;
   }): Observable<FinanceiroConsultasPainel> {
     return forkJoin({
@@ -47,6 +50,7 @@ export class FinanceiroConsultasService {
     sapLoja?: string | null;
     tipoLancamentoId?: number | string | null;
     classificacao?: string | null;
+    natureza?: string | null;
     limite?: number;
   }): Observable<FinanceiroConsultasPainel> {
     return forkJoin({
@@ -89,12 +93,26 @@ export class FinanceiroConsultasService {
     sapLoja?: string | null;
     tipoLancamentoId?: number | string | null;
     classificacao?: string | null;
+    natureza?: string | null;
     limite?: number;
   }): Observable<readonly ConciliacaoExtratoOrigem[]> {
     return this.httpClient.get<readonly ConciliacaoExtratoOrigem[]>(
       `${this.baseUrl}/extrato-origem`,
       { params: this.criarParams({ limite: 300, ...filtros }) },
     );
+  }
+
+  listarResumoExtrato(filtros: ExtratoResumoFiltros): Observable<readonly ExtratoResumo[]> {
+    return this.httpClient.get<readonly ExtratoResumo[]>(`${this.baseUrl}/extrato-origem/resumo`, {
+      params: this.criarParams({
+        dataInicial: filtros.dataInicial,
+        dataFinal: filtros.dataFinal,
+        sapLoja: filtros.sapLoja,
+        tipoLancamentoId: filtros.tipoLancamentoId,
+        classificacao: filtros.classificacao,
+        historico: filtros.historico,
+      }),
+    });
   }
 
   listarTiposLancamentoBancario(): Observable<readonly TipoLancamentoBancario[]> {

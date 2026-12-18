@@ -1,0 +1,13 @@
+<div class="page-title">
+  <ng-content select="h1" />
+  <div
+    class="page-help"
+    [class.page-help--dismissed]="dispensada()"
+    (mouseenter)="dispensada.set(false)"
+    (focusin)="dispensada.set(false)"
+    (keydown.escape)="dispensada.set(true)"
+  >
+    <button type="button" class="help-button" aria-label="Ajuda sobre esta tela" [attr.aria-describedby]="ajudaId()">?</button>
+    <span [id]="ajudaId()" class="help-tooltip" role="tooltip">{{ texto() }}</span>
+  </div>
+</div>

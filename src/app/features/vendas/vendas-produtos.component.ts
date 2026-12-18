@@ -1,3 +1,4 @@
+import { PageHelpComponent } from '../../shared/page-help/page-help.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -51,7 +52,7 @@ interface VendaProdutoMatrizLinha {
 
 @Component({
   selector: 'app-vendas-produtos',
-  imports: [ReactiveFormsModule],
+  imports: [PageHelpComponent, ReactiveFormsModule],
   templateUrl: './vendas-produtos.component.html',
   styleUrl: './vendas-produtos.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

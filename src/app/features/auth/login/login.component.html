@@ -11,8 +11,9 @@
     </div>
 
     <div class="heading">
-      <h1 id="login-title">Acesso ao portal</h1>
-      <p>Use suas credenciais corporativas.</p>
+      <app-page-help ajudaId="login-help" texto="Use suas credenciais corporativas.">
+        <h1 id="login-title">Acesso ao portal</h1>
+      </app-page-help>
     </div>
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>

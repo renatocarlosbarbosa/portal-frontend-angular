@@ -1,9 +1,10 @@
 <section class="finance-page" aria-labelledby="finance-title">
-  <header class="page-header">
+  <header class="page-header" [class.page-header--extrato]="secaoAtiva() === 'extrato'">
     <div>
       <span class="eyebrow">Financeiro</span>
-      <h1 id="finance-title">{{ secaoConfig().titulo }}</h1>
-      <p>{{ secaoConfig().resumo }}</p>
+      <app-page-help ajudaId="finance-help" [texto]="secaoConfig().resumo">
+        <h1 id="finance-title">{{ secaoConfig().titulo }}</h1>
+      </app-page-help>
     </div>
 
     <div class="filter-area">
@@ -26,22 +27,64 @@
           </select>
         </label>
         @if (secaoAtiva() === 'extrato') {
-          <label for="finance-type">
-            <span>Tipo</span>
-            <select id="finance-type" formControlName="tipoLancamentoId">
-              <option value="">Todos</option>
-              <option [value]="filtroNaoClassificado">Nao classificado</option>
-              @for (tipo of tiposLancamento(); track trackTipoLancamento($index, tipo)) {
-                <option [value]="tipo.id">{{ tipo.nome }}</option>
-              }
+          <label for="finance-natureza">
+            <span>Débito/Crédito</span>
+            <select id="finance-natureza" formControlName="natureza">
+              <option value="">Ambos</option>
+              <option value="SAIDA">Débito</option>
+              <option value="ENTRADA">Crédito</option>
             </select>
           </label>
+          <div class="type-filter">
+            <label for="finance-type">
+              <span>Tipo</span>
+              <select id="finance-type" formControlName="tipoLancamentoId">
+                <option value="">Todos</option>
+                <option [value]="filtroNaoClassificado">Nao classificado</option>
+                @for (tipo of tiposLancamento(); track trackTipoLancamento($index, tipo)) {
+                  <option [value]="tipo.id">{{ tipo.nome }}</option>
+                }
+              </select>
+            </label>
+            <button
+              type="button"
+              class="refresh-button"
+              title="Atualizar extrato"
+              aria-label="Atualizar extrato"
+              [disabled]="carregando() || !!salvandoClassificacao()"
+              (click)="atualizarExtrato()"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 7v5h-5" />
+                <path d="M20 12a8 8 0 1 0-2.3 5.7M20 7v5" />
+              </svg>
+            </button>
+          </div>
+          <button
+            type="button"
+            class="summary-button"
+            (click)="abrirResumoExtrato()"
+            [disabled]="!!salvandoClassificacao() || salvandoRateio()"
+          >Resumo por loja e tipo</button>
         }
       </form>
-      <div class="quick-actions" aria-label="Atalhos de periodo">
-        <button type="button" (click)="aplicarMesAtual()">Mes atual</button>
-        <button type="button" (click)="aplicarUltimos30Dias()">Ultimos 30 dias</button>
-      </div>
+      @if (secaoAtiva() === 'extrato') {
+        @if (carregandoTiposLancamento()) {
+          <p class="inline-feedback" role="status">Carregando tipos de lancamento...</p>
+        } @else if (erroTiposLancamento()) {
+          <p class="inline-feedback" role="alert">
+            Nao foi possivel carregar os tipos de lancamento. Use o botao de atualizar para tentar novamente.
+          </p>
+        } @else if (tiposLancamento().length === 0) {
+          <p class="inline-feedback" role="status">Nenhum tipo de lancamento cadastrado.</p>
+        }
+      }
+      @if (secaoAtiva() !== 'extrato') {
+        <div class="quick-actions" aria-label="Atalhos de periodo">
+          <button type="button" (click)="aplicarMesAtual()">Mes atual</button>
+          <button type="button" (click)="aplicarUltimos30Dias()">Ultimos 30 dias</button>
+        </div>
+      }
     </div>
   </header>
 
@@ -328,6 +371,15 @@
                     <td>{{ extrato.numeroConta ?? '-' }}</td>
                     <td class="description-cell">{{ extrato.historicoTransacao ?? '-' }}</td>
                     <td>
+                      @if (extrato.origemClassificacao === 'RATEIO') {
+                        <button
+                          type="button"
+                          class="inline-select rateio-classification"
+                          (click)="abrirRateioExtrato(extrato)"
+                          title="Consultar ou editar rateio"
+                          [attr.aria-label]="'Consultar rateio do lancamento ' + extrato.origemChave"
+                        >Rateado</button>
+                      } @else {
                       <select
                         class="inline-select"
                         [disabled]="salvandoClassificacao() === extrato.origemChave"
@@ -349,6 +401,7 @@
                           </option>
                         }
                       </select>
+                      }
                     </td>
                     <td class="money-column" [class]="tipoValorClasse(extrato.valorTransacao)">
                       {{ formatarMoeda(extrato.valorTransacao) }}
@@ -489,18 +542,39 @@
           <p class="inline-feedback" role="status">{{ mensagemRateio() }}</p>
         }
 
+        @if (carregandoTiposLancamento()) {
+          <p class="inline-feedback" role="status">Carregando tipos de lancamento...</p>
+        } @else if (erroTiposLancamento()) {
+          <p class="state-message state-message--error" role="alert">
+            Nao foi possivel carregar os tipos de lancamento.
+          </p>
+          <button type="button" class="secondary-action" (click)="carregarTiposLancamento()">
+            Tentar carregar tipos de lancamento novamente
+          </button>
+        } @else if (tiposRateio().length === 0) {
+          <p class="inline-feedback" role="status">
+            Nenhum tipo de lancamento ativo cadastrado. Cadastre ou ative os tipos para realizar o rateio.
+          </p>
+          <button type="button" class="secondary-action" (click)="carregarTiposLancamento()">
+            Atualizar tipos de lancamento
+          </button>
+        }
+
         <div class="rateio-lines">
           @for (linha of rateiosEdicao(); track $index) {
             <div class="rateio-line">
               <label>
-                <span>Categoria</span>
+                <span>Tipo de lancamento</span>
                 <select
-                  [value]="linha.categoriaFinanceiraId"
-                  (change)="atualizarLinhaRateio($index, 'categoriaFinanceiraId', $event)"
+                  [value]="linha.tipoLancamentoId"
+                  [disabled]="carregandoTiposLancamento() || erroTiposLancamento() || tiposRateio().length === 0"
+                  (change)="atualizarLinhaRateio($index, 'tipoLancamentoId', $event)"
                 >
                   <option value="">Selecionar</option>
-                  @for (categoria of categoriasDespesaOrdenadas(); track trackCategoria($index, categoria)) {
-                    <option [value]="categoria.id">{{ categoria.nome }}</option>
+                  @for (tipo of tiposRateioOrdenados(); track tipo.id) {
+                    <option [value]="tipo.id" [selected]="linha.tipoLancamentoId === tipo.id.toString()">
+                      {{ tipo.nome }}
+                    </option>
                   }
                 </select>
               </label>
@@ -541,7 +615,7 @@
           <button
             type="button"
             class="primary-action"
-            [disabled]="!rateioFechado() || salvandoRateio()"
+            [disabled]="!rateioFechado() || salvandoRateio() || carregandoTiposLancamento() || erroTiposLancamento() || tiposRateio().length === 0"
             (click)="salvarRateioExtrato()"
           >
             Salvar rateio
@@ -551,3 +625,9 @@
     </section>
   }
 </section>
+
+@if (secaoAtiva() === 'extrato') {
+  @if (filtrosResumoExtrato(); as filtrosResumo) {
+    <app-extrato-resumo [filtros]="filtrosResumo" [lojas]="lojas" (fechar)="filtrosResumoExtrato.set(null)" />
+  }
+}

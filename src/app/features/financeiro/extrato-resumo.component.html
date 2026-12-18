@@ -1,0 +1,97 @@
+<dialog #dialog aria-labelledby="extrato-resumo-title" aria-describedby="extrato-resumo-periodo" (cancel)="fechar.emit()">
+  <header>
+    <div>
+      <span class="eyebrow">Extrato bancário</span>
+      <h2 id="extrato-resumo-title">Resumo por loja e tipo</h2>
+      <p id="extrato-resumo-periodo">
+        {{ data(filtros().dataInicial) }} a {{ data(filtros().dataFinal) }}
+        · Tipo: {{ filtros().tipoNome || 'Todos' }}
+      </p>
+      @if (filtros().historico) {
+        <p>Histórico: {{ filtros().historico }}</p>
+      }
+    </div>
+    <button type="button" class="close-button" aria-label="Fechar resumo" autofocus (click)="fechar.emit()">×</button>
+  </header>
+
+  <div class="resumo-filters">
+    <label for="extrato-resumo-loja">
+      <span>Loja</span>
+      <select id="extrato-resumo-loja" [value]="lojaSelecionada()" (change)="selecionarLoja($event)">
+        <option value="" [selected]="!lojaSelecionada()">Todas as lojas</option>
+        @for (loja of lojas(); track loja) {
+          <option [value]="loja" [selected]="lojaSelecionada() === loja">{{ loja }}</option>
+        }
+      </select>
+    </label>
+    <label for="extrato-resumo-movimento">
+      <span>Movimento</span>
+      <select id="extrato-resumo-movimento" [value]="movimento()" (change)="selecionarMovimento($event)">
+        <option value="AMBOS">Ambos</option>
+        <option value="ENTRADA">Entrada</option>
+        <option value="SAIDA">Saída</option>
+      </select>
+    </label>
+  </div>
+
+  @if (carregando()) {
+    <p class="state-message" role="status">Carregando resumo...</p>
+  } @else if (erro()) {
+    <p class="state-message error" role="alert">Não foi possível carregar o resumo.</p>
+    <button type="button" (click)="recarregar()">Tentar novamente</button>
+  } @else if (grupos().length === 0) {
+    <p class="state-message" role="status">Nenhum lançamento encontrado para os filtros selecionados.</p>
+  } @else {
+    <p class="explanation">Entradas e saídas são agrupadas separadamente. O saldo considera os movimentos dos filtros selecionados.</p>
+    <div class="table-wrap" tabindex="0" aria-label="Resumo financeiro por loja e tipo">
+      <table>
+        <thead>
+          <tr><th scope="col">Tipo receita/despesa</th><th scope="col">Valor</th></tr>
+        </thead>
+        @for (grupo of grupos(); track grupo.loja) {
+          <tbody>
+            <tr class="store-row"><th colspan="2" scope="rowgroup">Loja {{ grupo.loja }}</th></tr>
+            @if (movimento() !== 'SAIDA') {
+              <tr class="movement-row"><th colspan="2">Entradas</th></tr>
+              @for (linha of grupo.entradas; track $index) {
+                <tr class="entry-row">
+                  <th scope="row">{{ linha.tipoLancamentoNome }}</th>
+                  <td>{{ moeda(linha.valor) }}</td>
+                </tr>
+              }
+              <tr class="movement-total total-entradas">
+                <th scope="row">Total de entradas</th><td>{{ moeda(grupo.totalEntradas) }}</td>
+              </tr>
+            }
+            @if (movimento() !== 'ENTRADA') {
+              <tr class="movement-row"><th colspan="2">Saídas</th></tr>
+              @for (linha of grupo.saidas; track $index) {
+                <tr class="exit-row">
+                  <th scope="row">{{ linha.tipoLancamentoNome }}</th>
+                  <td class="negative">{{ moeda(linha.valor) }}</td>
+                </tr>
+              }
+              <tr class="movement-total total-saidas">
+                <th scope="row">Total de saídas</th><td [class.negative]="grupo.totalSaidas < 0">{{ moeda(grupo.totalSaidas) }}</td>
+              </tr>
+            }
+            <tr class="subtotal">
+              <th scope="row">Saldo da loja {{ grupo.loja }}</th>
+              <td [class.negative]="grupo.saldo < 0">{{ moeda(grupo.saldo) }}</td>
+            </tr>
+          </tbody>
+        }
+        <tfoot>
+          @if (movimento() !== 'SAIDA') {
+            <tr class="total-entradas"><th scope="row">Total geral de entradas</th><td>{{ moeda(totais().entradas) }}</td></tr>
+          }
+          @if (movimento() !== 'ENTRADA') {
+            <tr class="total-saidas"><th scope="row">Total geral de saídas</th><td [class.negative]="totais().saidas < 0">{{ moeda(totais().saidas) }}</td></tr>
+          }
+          <tr class="saldo-geral"><th scope="row">Saldo geral</th><td [class.negative]="totais().saldo < 0">{{ moeda(totais().saldo) }}</td></tr>
+        </tfoot>
+      </table>
+    </div>
+  }
+  <footer><button type="button" (click)="fechar.emit()">Fechar</button></footer>
+</dialog>

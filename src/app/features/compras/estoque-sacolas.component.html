@@ -2,8 +2,9 @@
   <header class="page-header">
     <div>
       <span class="eyebrow">Compras</span>
-      <h1 id="bag-stock-title">Estoque de Sacolas</h1>
-      <p>Registro por loja dos itens do grupo Sacolas com fornecedor Antilhas.</p>
+      <app-page-help ajudaId="estoque-sacolas-help" texto="Registro por loja dos itens do grupo Sacolas com fornecedor Antilhas.">
+        <h1 id="bag-stock-title">Estoque de Sacolas</h1>
+      </app-page-help>
     </div>
 
     <button type="button" class="primary-button" (click)="carregarDados()" [disabled]="carregando()">

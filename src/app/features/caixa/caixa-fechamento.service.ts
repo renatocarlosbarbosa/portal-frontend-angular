@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 
 import {
   CaixaConfiguracao,
@@ -12,6 +12,7 @@ import {
 const STORAGE_KEY = 'portal.caixa.fechamento.v1';
 
 const ESTADO_INICIAL: CaixaFechamentoEstado = {
+  suprimento: 0,
   quantidades: {},
   recebimentosEletronicos: {
     totalMaquininha: 0,
@@ -24,9 +25,8 @@ const ESTADO_INICIAL: CaixaFechamentoEstado = {
   providedIn: 'root',
 })
 export class CaixaFechamentoService {
-  private ignorarProximaPersistencia = false;
   private readonly estado = signal<CaixaFechamentoEstado>(this.carregarEstado());
-  private readonly configuracao = signal<CaixaConfiguracao>({
+  private readonly configuracao = computed<CaixaConfiguracao>(() => this.estado().configuracao ?? {
     denominacoes: [],
     formasRecebimento: [],
   });
@@ -40,34 +40,33 @@ export class CaixaFechamentoService {
   readonly itensContagem = computed(() =>
     this.denominacoes().map((denominacao) => this.criarItemContagem(denominacao)),
   );
+  readonly suprimento = computed(() => this.estado().suprimento ?? 0);
+  readonly totalDinheiroContado = computed(() =>
+    this.arredondar(this.itensContagem().reduce((total, item) => total + item.valorTotal, 0)),
+  );
   readonly totalDinheiro = computed(() =>
-    this.itensContagem().reduce((total, item) => total + item.valorTotal, 0),
+    this.arredondar(this.totalDinheiroContado() - this.suprimento()),
   );
   readonly totalPix = computed(() => this.recebimentosEletronicos().pix);
   readonly totalCartoes = computed(() => this.recebimentosEletronicos().cartoes);
-  readonly totalGeral = computed(() => this.totalDinheiro() + this.totalPix() + this.totalCartoes());
-
-  constructor() {
-    effect(() => {
-      const estadoAtual = this.estado();
-
-      if (this.ignorarProximaPersistencia) {
-        this.ignorarProximaPersistencia = false;
-        this.removerEstadoSalvo();
-        return;
-      }
-
-      this.salvarEstado(estadoAtual);
-    });
-  }
+  readonly totalGeral = computed(() =>
+    this.arredondar(this.totalDinheiro() + this.totalPix() + this.totalCartoes()),
+  );
 
   aplicarConfiguracao(configuracao: CaixaConfiguracao): void {
-    this.configuracao.set(configuracao);
+    this.atualizarEstado((estadoAtual) => ({ ...estadoAtual, configuracao }));
+  }
+
+  atualizarSuprimento(valor: number): void {
+    this.atualizarEstado((estadoAtual) => ({
+      ...estadoAtual,
+      suprimento: this.normalizarValor(valor),
+    }));
   }
 
   atualizarQuantidade(denominacaoCodigo: string, quantidade: number): void {
     const quantidadeNormalizada = this.normalizarQuantidade(quantidade);
-    this.estado.update((estadoAtual) => ({
+    this.atualizarEstado((estadoAtual) => ({
       ...estadoAtual,
       quantidades: {
         ...estadoAtual.quantidades,
@@ -81,7 +80,7 @@ export class CaixaFechamentoService {
     const pixNormalizado = this.normalizarValor(pix);
     const cartoes = Math.max(totalMaquininhaNormalizado - pixNormalizado, 0);
 
-    this.estado.update((estadoAtual) => ({
+    this.atualizarEstado((estadoAtual) => ({
       ...estadoAtual,
       recebimentosEletronicos: {
         totalMaquininha: totalMaquininhaNormalizado,
@@ -92,13 +91,14 @@ export class CaixaFechamentoService {
   }
 
   limpar(): void {
-    this.ignorarProximaPersistencia = true;
-    this.estado.set(ESTADO_INICIAL);
+    this.estado.set({ ...ESTADO_INICIAL, configuracao: this.configuracao() });
     this.removerEstadoSalvo();
   }
 
   gerarDTOBase(): FechamentoCaixaDTO {
     return {
+      suprimento: this.suprimento(),
+      totalDinheiroContado: this.totalDinheiroContado(),
       sapLoja: null,
       dataMovimento: null,
       usuarioResponsavel: null,
@@ -159,12 +159,19 @@ export class CaixaFechamentoService {
     try {
       const estado = JSON.parse(conteudo) as CaixaFechamentoEstado;
       return {
+        suprimento: this.normalizarValor(estado.suprimento),
+        configuracao: estado.configuracao,
         quantidades: estado.quantidades ?? {},
         recebimentosEletronicos: this.normalizarRecebimentos(estado.recebimentosEletronicos),
       };
     } catch {
       return ESTADO_INICIAL;
     }
+  }
+
+  private atualizarEstado(atualizar: (estado: CaixaFechamentoEstado) => CaixaFechamentoEstado): void {
+    this.estado.update(atualizar);
+    this.salvarEstado(this.estado());
   }
 
   private salvarEstado(estado: CaixaFechamentoEstado): void {

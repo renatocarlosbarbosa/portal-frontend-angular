@@ -1,0 +1,29 @@
+:host { display: block; }
+.ia-page { display: grid; gap: 18px; max-width: 1000px; }
+.page-header, .title-row { display: flex; align-items: center; gap: 12px; }
+.page-header { justify-content: space-between; flex-wrap: wrap; }
+.eyebrow { color: var(--color-primary); font-size: .75rem; font-weight: 800; text-transform: uppercase; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 1rem; }
+p { color: var(--color-text-muted); line-height: 1.5; }
+.configuration, .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.configuration, .test-panel, .result-panel { padding: 20px; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); box-shadow: var(--shadow-subtle); }
+.configuration div, .metrics div { min-width: 0; display: grid; gap: 5px; }
+dt { color: var(--color-text-muted); font-size: .8rem; }
+dd { font-weight: 700; overflow-wrap: anywhere; }
+.test-panel, .result-panel { display: grid; gap: 14px; }
+.result-panel h2 { color: var(--color-success); }
+button { width: fit-content; min-height: 38px; padding: 8px 14px; border: 1px solid var(--color-primary); border-radius: var(--radius-control); background: var(--color-primary); color: white; font-weight: 700; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.secondary-action { background: var(--color-surface); border-color: var(--color-border); color: var(--color-text); }
+.error-message, .notice { padding: 14px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); }
+.error-message { color: var(--color-danger); }
+.notice { color: var(--color-warning); }
+.model-response { margin: 0; padding: 14px; background: var(--color-surface-muted); border-radius: var(--radius-control); font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .configuration, .metrics { grid-template-columns: 1fr; }
+  .configuration, .test-panel, .result-panel { padding: 14px; }
+  h1 { font-size: 1.3rem; }
+}

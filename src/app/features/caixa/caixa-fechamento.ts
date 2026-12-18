@@ -30,11 +30,15 @@ export interface CaixaRecebimentosEletronicos {
 }
 
 export interface CaixaFechamentoEstado {
+  readonly suprimento?: number;
+  readonly configuracao?: CaixaConfiguracao;
   readonly quantidades: Readonly<Record<string, number>>;
   readonly recebimentosEletronicos: CaixaRecebimentosEletronicos;
 }
 
 export interface FechamentoCaixaDTO {
+  readonly suprimento: number;
+  readonly totalDinheiroContado: number;
   readonly sapLoja: string | null;
   readonly dataMovimento: string | null;
   readonly usuarioResponsavel: string | null;

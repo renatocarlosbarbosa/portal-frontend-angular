@@ -12,26 +12,36 @@
       <span>Valor total da maquininha</span>
       <input
         #totalMaquininha
-        type="number"
-        min="0"
-        step="0.01"
+        type="text"
         inputmode="decimal"
-        [value]="caixaFechamentoService.recebimentosEletronicos().totalMaquininha"
+        [value]="totalMaquininhaEdicao()"
+        [attr.aria-invalid]="totalMaquininhaInvalido() ? 'true' : null"
+        [attr.aria-describedby]="totalMaquininhaInvalido() ? 'maquininha-erro' : null"
+        (focus)="selecionarValor($event)"
         (input)="atualizarRecebimentos(totalMaquininha.value, valorPix.value)"
+        (blur)="formatarCampo('totalMaquininha')"
       />
+      @if (totalMaquininhaInvalido()) {
+        <small id="maquininha-erro" class="field-error" role="alert">Informe um valor válido com até duas casas decimais.</small>
+      }
     </label>
 
     <label>
       <span>Valor PIX</span>
       <input
         #valorPix
-        type="number"
-        min="0"
-        step="0.01"
+        type="text"
         inputmode="decimal"
-        [value]="caixaFechamentoService.recebimentosEletronicos().pix"
+        [value]="pixEdicao()"
+        [attr.aria-invalid]="pixInvalido() ? 'true' : null"
+        [attr.aria-describedby]="pixInvalido() ? 'pix-erro' : null"
+        (focus)="selecionarValor($event)"
         (input)="atualizarRecebimentos(totalMaquininha.value, valorPix.value)"
+        (blur)="formatarCampo('pix')"
       />
+      @if (pixInvalido()) {
+        <small id="pix-erro" class="field-error" role="alert">Informe um valor válido com até duas casas decimais.</small>
+      }
     </label>
 
     <div class="readonly-field">
@@ -45,6 +55,6 @@
 
   <footer class="fixed-footer">
     <a routerLink="/caixa/contagem" class="secondary-action">Voltar</a>
-    <button type="button" (click)="avancar()">Avancar</button>
+    <button type="button" [disabled]="valoresInvalidos()" (click)="avancar()">Avancar</button>
   </footer>
 </section>

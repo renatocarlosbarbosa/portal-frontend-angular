@@ -1,3 +1,4 @@
+import { PageHelpComponent } from '../../shared/page-help/page-help.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -49,7 +50,7 @@ interface DrillDown {
 
 @Component({
   selector: 'app-dashboard-comercial',
-  imports: [ReactiveFormsModule],
+  imports: [PageHelpComponent, ReactiveFormsModule],
   templateUrl: './dashboard-comercial.component.html',
   styleUrl: './dashboard-comercial.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,3 +1,5 @@
+import { ExtratoResumoComponent } from './extrato-resumo.component';
+import { PageHelpComponent } from '../../shared/page-help/page-help.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -14,11 +16,11 @@ import {
 } from 'rxjs';
 
 import {
-  CategoriaFinanceira,
   ConciliacaoCartaoOrigem,
   ConciliacaoExtratoOrigem,
   ContaFinanceiraOrigem,
   ExtratoBancarioRateio,
+  ExtratoResumoFiltros,
   FinanceiroConsultasPainel,
   FluxoCaixaOrigemDiario,
   PAINEL_FINANCEIRO_VAZIO,
@@ -56,7 +58,7 @@ type SecaoConfig = {
   readonly contador: () => number;
 };
 type RateioLinhaEdicao = {
-  readonly categoriaFinanceiraId: string;
+  readonly tipoLancamentoId: string;
   readonly descricao: string;
   readonly valor: string;
   readonly observacao: string;
@@ -64,12 +66,13 @@ type RateioLinhaEdicao = {
 
 @Component({
   selector: 'app-financeiro-consultas',
-  imports: [ReactiveFormsModule],
+  imports: [ExtratoResumoComponent, PageHelpComponent, ReactiveFormsModule],
   templateUrl: './financeiro-consultas.component.html',
   styleUrl: './financeiro-consultas.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceiroConsultasComponent {
+  protected readonly filtrosResumoExtrato = signal<ExtratoResumoFiltros | null>(null);
   protected readonly filtroNaoClassificado = 'NAO_CLASSIFICADO';
   private readonly formBuilder = inject(FormBuilder);
   private readonly activatedRoute = inject(ActivatedRoute);
@@ -126,17 +129,12 @@ export class FinanceiroConsultasComponent {
     dataFinal: [this.obterDataHoje()],
     sapLoja: [''],
     tipoLancamentoId: [''],
+    natureza: [''],
   });
-  protected readonly tiposLancamento = toSignal(
-    this.financeiroConsultasService.listarTiposLancamentoBancario().pipe(catchError(() => of([]))),
-    { initialValue: [] },
-  );
-  protected readonly categoriasDespesa = toSignal(
-    this.financeiroConsultasService
-      .listarCategoriasFinanceiras({ tipo: 'DESPESA' })
-      .pipe(catchError(() => of([]))),
-    { initialValue: [] },
-  );
+  protected readonly tiposLancamento = signal<readonly TipoLancamentoBancario[]>([]);
+  protected readonly tiposRateio = computed(() => this.tiposLancamento().filter((tipo) => tipo.ativo));
+  protected readonly carregandoTiposLancamento = signal(false);
+  protected readonly erroTiposLancamento = signal(false);
   protected readonly painel = toSignal(
     this.filtros.valueChanges.pipe(
       startWith(this.filtros.getRawValue()),
@@ -156,6 +154,7 @@ export class FinanceiroConsultasComponent {
           sapLoja: filtros.sapLoja || null,
           tipoLancamentoId: this.resolverTipoLancamentoFiltroId(tipoLancamentoFiltro),
           classificacao: this.resolverClassificacaoFiltro(tipoLancamentoFiltro),
+          natureza: this.secaoAtiva() === 'extrato' ? filtros.natureza || null : null,
         };
         const consulta = this.secaoAtiva() === 'extrato'
           ? this.financeiroConsultasService.carregarPainelExtratoBancario(filtrosNormalizados)
@@ -236,10 +235,10 @@ export class FinanceiroConsultasComponent {
     });
   });
   protected readonly quantidadeExtratosSelecionados = computed(() => this.extratosSelecionados().size);
-  protected readonly categoriasDespesaOrdenadas = computed(() => {
+  protected readonly tiposRateioOrdenados = computed(() => {
     const prioridades = ['aluguel', 'fundo', 'condominio'];
 
-    return [...this.categoriasDespesa()].sort((a, b) => {
+    return [...this.tiposRateio()].sort((a, b) => {
       const prioridadeA = prioridades.findIndex((termo) => this.normalizarNome(a.nome).includes(termo));
       const prioridadeB = prioridades.findIndex((termo) => this.normalizarNome(b.nome).includes(termo));
       const ordemA = prioridadeA === -1 ? 99 : prioridadeA;
@@ -289,6 +288,35 @@ export class FinanceiroConsultasComponent {
         };
     }
   });
+
+  constructor() {
+    this.carregarTiposLancamento();
+  }
+
+  protected abrirResumoExtrato(): void {
+    const filtros = this.filtros.getRawValue();
+    const tipo = filtros.tipoLancamentoId || null;
+    this.filtrosResumoExtrato.set({
+      dataInicial: filtros.dataInicial,
+      dataFinal: filtros.dataFinal,
+      sapLoja: filtros.sapLoja || null,
+      tipoLancamentoId: this.resolverTipoLancamentoFiltroId(tipo),
+      classificacao: this.resolverClassificacaoFiltro(tipo),
+      historico: this.filtroHistoricoExtrato.value.trim() || null,
+      natureza: filtros.natureza || null,
+      tipoNome: tipo === this.filtroNaoClassificado ? 'N?o classificado'
+        : tipo ? this.tiposLancamento().find((item) => String(item.id) === tipo)?.nome ?? `Tipo ${tipo}` : 'Todos',
+    });
+  }
+
+  protected atualizarExtrato(): void {
+    if (this.carregando() || this.salvandoClassificacao()) {
+      return;
+    }
+
+    this.carregarTiposLancamento();
+    this.filtros.updateValueAndValidity();
+  }
 
   protected aplicarMesAtual(): void {
     this.filtros.patchValue({
@@ -393,6 +421,10 @@ export class FinanceiroConsultasComponent {
   }
 
   protected nomeTipoLancamentoAtual(extrato: ConciliacaoExtratoOrigem): string {
+    if (extrato.origemClassificacao === 'RATEIO') {
+      return 'Rateado';
+    }
+
     const nome = extrato.tipoLancamentoNome?.trim();
 
     if (nome) {
@@ -554,22 +586,42 @@ export class FinanceiroConsultasComponent {
     this.extratoRateio.set(extrato);
     this.mensagemRateio.set(null);
     this.carregandoRateio.set(true);
+    this.carregarTiposLancamento();
 
     this.financeiroConsultasService
       .listarRateiosExtrato(extrato.origemChave, extrato.origemTabela)
       .pipe(finalize(() => this.carregandoRateio.set(false)))
       .subscribe({
         next: (rateios) => {
+          if (rateios.some((rateio) => rateio.tipoLancamentoId === null)) {
+            this.mensagemRateio.set('Rateio antigo por categoria: selecione o tipo de lancamento nas linhas pendentes.');
+          }
           this.rateiosEdicao.set(
             rateios.length > 0
               ? rateios.map((rateio) => this.mapearRateioParaEdicao(rateio))
-              : [this.criarLinhaRateio(extrato.categoriaFinanceiraId, Math.abs(extrato.valorTransacao))],
+              : [this.criarLinhaRateio(extrato.tipoLancamentoId, Math.abs(extrato.valorTransacao))],
           );
         },
         error: () => {
-          this.rateiosEdicao.set([this.criarLinhaRateio(extrato.categoriaFinanceiraId, Math.abs(extrato.valorTransacao))]);
+          this.rateiosEdicao.set([this.criarLinhaRateio(extrato.tipoLancamentoId, Math.abs(extrato.valorTransacao))]);
           this.mensagemRateio.set('Nao foi possivel carregar o rateio atual.');
         },
+      });
+  }
+
+  protected carregarTiposLancamento(): void {
+    if (this.carregandoTiposLancamento()) {
+      return;
+    }
+
+    this.carregandoTiposLancamento.set(true);
+    this.erroTiposLancamento.set(false);
+    this.financeiroConsultasService
+      .listarTiposLancamentoBancario()
+      .pipe(finalize(() => this.carregandoTiposLancamento.set(false)))
+      .subscribe({
+        next: (tipos) => this.tiposLancamento.set(tipos),
+        error: () => this.erroTiposLancamento.set(true),
       });
   }
 
@@ -608,21 +660,22 @@ export class FinanceiroConsultasComponent {
 
   protected salvarRateioExtrato(): void {
     const extrato = this.extratoRateio();
-    if (!extrato || this.salvandoRateio() || !this.rateioFechado()) {
+    if (!extrato || this.salvandoRateio() || !this.rateioFechado()
+        || this.carregandoTiposLancamento() || this.erroTiposLancamento() || this.tiposRateio().length === 0) {
       return;
     }
 
     const itens = this.rateiosEdicao()
       .map((linha) => ({
-        categoriaFinanceiraId: Number(linha.categoriaFinanceiraId),
+        tipoLancamentoId: Number(linha.tipoLancamentoId),
         descricao: linha.descricao || null,
         valor: this.converterValorDigitado(linha.valor),
         observacao: linha.observacao || null,
-      }))
-      .filter((linha) => linha.categoriaFinanceiraId && linha.valor > 0);
+      }));
 
-    if (itens.length === 0) {
-      this.mensagemRateio.set('Informe ao menos uma categoria e valor.');
+    if (itens.length === 0 || itens.some((item) => !item.tipoLancamentoId || item.valor <= 0
+        || !this.tiposRateio().some((tipo) => tipo.id === item.tipoLancamentoId))) {
+      this.mensagemRateio.set('Informe um tipo de lancamento ativo e um valor positivo em todas as linhas.');
       return;
     }
 
@@ -640,6 +693,9 @@ export class FinanceiroConsultasComponent {
       .subscribe({
         next: (rateios) => {
           this.rateiosEdicao.set(rateios.map((rateio) => this.mapearRateioParaEdicao(rateio)));
+          const extratoAtualizado = { ...extrato, origemClassificacao: 'RATEIO' };
+          this.aplicarExtratoAtualizado(extratoAtualizado);
+          this.extratoRateio.set(extratoAtualizado);
           this.mensagemRateio.set('Rateio gravado.');
         },
         error: () => {
@@ -886,10 +942,6 @@ export class FinanceiroConsultasComponent {
     return item.id;
   }
 
-  protected trackCategoria(_: number, item: CategoriaFinanceira): number {
-    return item.id;
-  }
-
   private resolverTipoLancamentoFiltroId(valor: string | null): string | null {
     if (valor === this.filtroNaoClassificado) {
       return null;
@@ -923,11 +975,11 @@ export class FinanceiroConsultasComponent {
   }
 
   private criarLinhaRateio(
-    categoriaFinanceiraId: number | null | undefined,
+    tipoLancamentoId: number | null | undefined,
     valor: number,
   ): RateioLinhaEdicao {
     return {
-      categoriaFinanceiraId: categoriaFinanceiraId ? String(categoriaFinanceiraId) : '',
+      tipoLancamentoId: tipoLancamentoId ? String(tipoLancamentoId) : '',
       descricao: '',
       valor: this.formatarNumeroEdicao(valor),
       observacao: '',
@@ -936,7 +988,7 @@ export class FinanceiroConsultasComponent {
 
   private mapearRateioParaEdicao(rateio: ExtratoBancarioRateio): RateioLinhaEdicao {
     return {
-      categoriaFinanceiraId: String(rateio.categoriaFinanceiraId),
+      tipoLancamentoId: rateio.tipoLancamentoId ? String(rateio.tipoLancamentoId) : '',
       descricao: rateio.descricao ?? '',
       valor: this.formatarNumeroEdicao(rateio.valor),
       observacao: rateio.observacao ?? '',

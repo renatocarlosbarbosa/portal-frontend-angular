@@ -26,6 +26,27 @@ export class AuthService {
   readonly user = this.currentUser.asReadonly();
   readonly token = this.currentToken.asReadonly();
   readonly isAuthenticated = computed(() => this.currentToken() !== null);
+  readonly isAdmin = computed(() =>
+    (this.currentUser()?.roles ?? this.perfisDoToken(this.currentToken())).includes('ADMIN'),
+  );
+
+  // Os perfis do token controlam apenas a navegação; a API valida a autorização.
+  private perfisDoToken(token: string | null): readonly string[] {
+    try {
+      const partes = token?.split('.');
+      if (!partes || partes.length !== 3) return [];
+      const payload = partes[1].replace(/-/g, '+').replace(/_/g, '/');
+      const texto = new TextDecoder().decode(Uint8Array.from(
+        atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')), c => c.charCodeAt(0),
+      ));
+      const dados = JSON.parse(texto);
+      return Array.isArray(dados?.groups)
+        ? dados.groups.filter((perfil: unknown): perfil is string => typeof perfil === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
 
   login(email: string, senha: string): Observable<void> {
     return this.httpClient

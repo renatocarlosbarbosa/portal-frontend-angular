@@ -9,7 +9,15 @@
 
   <section class="summary-list" aria-label="Resumo operacional do caixa">
     <article>
-      <span>Total em dinheiro</span>
+      <span>Dinheiro contado</span>
+      <strong>{{ formatarMoeda(caixaFechamentoService.totalDinheiroContado()) }}</strong>
+    </article>
+    <article>
+      <span>Abertura e reforços a descontar</span>
+      <strong>{{ formatarMoeda(caixaFechamentoService.suprimento()) }}</strong>
+    </article>
+    <article>
+      <span>Vendas em dinheiro</span>
       <strong>{{ formatarMoeda(caixaFechamentoService.totalDinheiro()) }}</strong>
     </article>
     <article>

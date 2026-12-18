@@ -1,0 +1,68 @@
+dialog {
+  width: min(1000px, calc(100vw - 28px));
+  max-height: calc(100dvh - 32px);
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: #fff;
+  color: var(--color-text);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 22%);
+}
+
+dialog::backdrop { background: rgb(0 0 0 / 32%); }
+header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+h2 { margin: 4px 0 8px; font-size: 1.35rem; }
+p { margin: 4px 0; color: var(--color-text-muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.eyebrow { color: var(--color-primary); font-size: 0.78rem; font-weight: 800; text-transform: uppercase; }
+button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: #fff;
+  color: var(--color-text);
+  font-weight: 700;
+}
+.close-button { flex: 0 0 36px; width: 36px; padding: 0; font-size: 1.25rem; }
+.resumo-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.resumo-filters label {
+  display: grid;
+  gap: 5px;
+  width: min(220px, 100%);
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.resumo-filters select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: #fff;
+  color: var(--color-text);
+}
+.explanation, .state-message { margin: 18px 0; }
+.error, .negative { color: var(--color-danger); }
+.table-wrap { overflow: auto; max-height: 60vh; border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+table { width: 100%; min-width: 320px; border-collapse: collapse; font-size: 0.84rem; }
+th, td { padding: 10px 12px; border-bottom: 1px solid var(--color-border); text-align: right; }
+td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+th:first-child { text-align: left; }
+tbody th[scope='row'] { font-weight: 400; }
+thead { position: sticky; top: 0; z-index: 1; background: #f5f5f7; }
+.store-row { background: #e8f2ff; }
+.movement-row { background: #fafafa; color: var(--color-text-muted); }
+.movement-total { font-weight: 700; }
+.saldo-geral { border-top: 2px solid var(--color-border); }
+.subtotal, tfoot { background: #f5f5f7; font-weight: 800; }
+footer { display: flex; justify-content: flex-end; margin-top: 16px; }
+@media (max-width: 540px) {
+  dialog { padding: 14px; }
+  h2 { font-size: 1.1rem; }
+}

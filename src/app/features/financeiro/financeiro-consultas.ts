@@ -1,3 +1,23 @@
+export interface ExtratoResumoFiltros {
+  readonly dataInicial: string;
+  readonly dataFinal: string;
+  readonly sapLoja?: string | null;
+  readonly tipoLancamentoId?: string | number | null;
+  readonly classificacao?: string | null;
+  readonly historico?: string | null;
+  readonly natureza?: string | null;
+  readonly tipoNome?: string;
+}
+
+export interface ExtratoResumo {
+  readonly sapLoja: string;
+  readonly tipoLancamentoId: number | null;
+  readonly tipoLancamentoNome: string;
+  readonly entradas: number;
+  readonly saidas: number;
+  readonly saldo: number;
+}
+
 export interface FluxoCaixaOrigemDiario {
   readonly dataEvento: string;
   readonly sapLoja: string | null;
@@ -70,15 +90,15 @@ export interface CategoriaFinanceira {
 export interface ExtratoBancarioRateio {
   readonly id: number | null;
   readonly idExtratoBancario: number | null;
-  readonly categoriaFinanceiraId: number;
-  readonly categoriaFinanceiraNome: string | null;
+  readonly tipoLancamentoId: number | null;
+  readonly tipoLancamentoNome: string | null;
   readonly descricao: string | null;
   readonly valor: number;
   readonly observacao: string | null;
 }
 
 export interface SalvarRateioExtratoItemRequest {
-  readonly categoriaFinanceiraId: number;
+  readonly tipoLancamentoId: number;
   readonly descricao?: string | null;
   readonly valor: number;
   readonly observacao?: string | null;

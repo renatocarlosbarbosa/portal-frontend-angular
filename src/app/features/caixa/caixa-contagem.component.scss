@@ -40,6 +40,7 @@ h1 {
 }
 
 .state-message,
+.supply-card,
 .total-card,
 .count-list {
   border: 1px solid var(--color-border);
@@ -85,6 +86,7 @@ h1 {
 }
 
 input {
+  box-sizing: border-box;
   width: 100%;
   min-height: 42px;
   padding: 0 10px;
@@ -93,6 +95,26 @@ input {
   background: rgb(255 255 255 / 86%);
   color: var(--color-text);
   font: inherit;
+}
+
+.supply-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+
+  label { font-weight: 800; }
+  input { max-width: 240px; }
+  small { color: var(--color-text-muted); }
+}
+
+.field-error,
+.supply-card .field-error {
+  color: var(--color-danger);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .readonly-total {

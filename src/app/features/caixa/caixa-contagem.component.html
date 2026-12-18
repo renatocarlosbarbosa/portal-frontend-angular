@@ -12,6 +12,25 @@
   } @else if (erro()) {
     <p class="state-message state-message--error" role="alert">{{ erro() }}</p>
   } @else {
+    <section class="supply-card">
+      <label for="caixa-suprimento">Abertura e reforços do caixa (R$)</label>
+      <input
+        id="caixa-suprimento"
+        type="text"
+        inputmode="decimal"
+        [value]="suprimentoEdicao()"
+        [attr.aria-invalid]="suprimentoInvalido() ? 'true' : null"
+        aria-describedby="suprimento-ajuda suprimento-erro"
+        (focus)="selecionarSuprimento($event)"
+        (input)="atualizarSuprimento($any($event.target).value)"
+        (blur)="formatarSuprimento()"
+      />
+      <small id="suprimento-ajuda">Informe a soma do valor de abertura com os reforços do dia. Esse valor será descontado do dinheiro contado.</small>
+      <small id="suprimento-erro" class="field-error" role="alert">
+        @if (suprimentoInvalido()) { Informe um valor válido com até duas casas decimais. }
+      </small>
+    </section>
+
     <div class="count-list" aria-label="Denominacoes para contagem">
       <div class="count-row count-row--head" aria-hidden="true">
         <span>Valor</span>
@@ -29,6 +48,8 @@
             inputmode="numeric"
             [value]="caixaFechamentoService.gerarDTOBase().itensContagem[$index].quantidade"
             [attr.aria-label]="'Quantidade de ' + denominacao.descricao"
+            (focus)="limparQuantidadeAoFocar($event)"
+            (blur)="restaurarQuantidadeSeVazia(denominacao.codigo, $event)"
             (input)="atualizarQuantidade(denominacao.codigo, $any($event.target).value)"
           />
           <span class="readonly-total">
@@ -38,14 +59,21 @@
       }
     </div>
 
-    <section class="total-card" aria-label="Total em dinheiro">
-      <span>Total em dinheiro</span>
+    <section class="total-card" aria-label="Conferência do dinheiro">
+      <span>Dinheiro contado</span>
+      <b>{{ formatarMoeda(caixaFechamentoService.totalDinheiroContado()) }}</b>
+      <span>Abertura e reforços a descontar</span>
+      <b>{{ formatarMoeda(caixaFechamentoService.suprimento()) }}</b>
+      <span>Vendas em dinheiro para o fechamento</span>
       <strong>{{ formatarMoeda(caixaFechamentoService.totalDinheiro()) }}</strong>
+      @if (caixaFechamentoService.totalDinheiro() < 0) {
+        <small class="field-error" role="alert">O dinheiro contado é menor que a abertura e os reforços. Confira os valores informados.</small>
+      }
     </section>
   }
 
   <footer class="fixed-footer">
     <button type="button" class="secondary-action" (click)="limpar()">Limpar</button>
-    <button type="button" (click)="avancar()">Avancar</button>
+    <button type="button" [disabled]="suprimentoInvalido()" (click)="avancar()">Avancar</button>
   </footer>
 </section>

@@ -1,3 +1,4 @@
+import { PageHelpComponent } from '../../shared/page-help/page-help.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
@@ -15,7 +16,7 @@ type AbaMobile = 'adquirente' | 'extrato' | 'resumo';
 
 @Component({
   selector: 'app-conciliacao-cartao-manual',
-  imports: [ReactiveFormsModule],
+  imports: [PageHelpComponent, ReactiveFormsModule],
   templateUrl: './conciliacao-cartao-manual.component.html',
   styleUrl: './conciliacao-cartao-manual.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

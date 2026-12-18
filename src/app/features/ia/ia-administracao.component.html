@@ -1,0 +1,58 @@
+<section class="ia-page" aria-labelledby="ia-title">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Inteligência Artificial</span>
+      <div class="title-row">
+        <h1 id="ia-title">Administração da IA</h1>
+        <app-page-help ajudaId="ia-ajuda" texto="Consulte a configuração da inteligência artificial e teste a comunicação com o fornecedor usando uma pergunta técnica." />
+      </div>
+    </div>
+    <button class="secondary-action" type="button" [disabled]="carregando() || testando()" (click)="carregarEstado()">Atualizar status</button>
+  </header>
+
+  @if (carregando()) {
+    <p role="status">Carregando configuração...</p>
+  }
+  @if (erro(); as mensagem) {
+    <p class="error-message" role="alert">{{ mensagem }}</p>
+  }
+  @if (estado(); as configuracao) {
+    <dl class="configuration">
+      <div><dt>Integração</dt><dd>{{ configuracao.habilitada ? 'Habilitada' : 'Desabilitada' }}</dd></div>
+      <div><dt>Fornecedor</dt><dd>{{ configuracao.fornecedor }}</dd></div>
+      <div><dt>Modelo</dt><dd>{{ configuracao.modelo }}</dd></div>
+      <div><dt>Credencial no servidor</dt><dd>{{ configuracao.credencialConfigurada ? 'Configurada' : 'Não configurada' }}</dd></div>
+    </dl>
+    @if (!configuracao.habilitada) {
+      <p class="notice">A integração está desabilitada na configuração do servidor.</p>
+    } @else if (!configuracao.credencialConfigurada) {
+      <p class="notice">Configure a credencial no servidor e atualize o status para realizar o teste.</p>
+    }
+  }
+
+  <section class="test-panel" aria-labelledby="ia-test-title" [attr.aria-busy]="testando()">
+    <h2 id="ia-test-title">Teste de comunicação</h2>
+    <p>O teste envia uma pergunta técnica ao fornecedor de IA e pode consumir créditos.</p>
+    <button class="test-button" type="button" [disabled]="!podeTestar()" (click)="testar()">
+      {{ testando() ? 'Testando conexão...' : 'Testar conexão com a IA' }}
+    </button>
+    @if (testando()) {
+      <p role="status">Aguardando a resposta do fornecedor...</p>
+    }
+  </section>
+
+  @if (resultado(); as teste) {
+    <section class="result-panel" aria-labelledby="ia-result-title" aria-live="polite">
+      <h2 id="ia-result-title">Conexão testada com sucesso</h2>
+      <p>Modelo utilizado: {{ teste.resposta.modelo }}</p>
+      <dl class="metrics">
+        <div><dt>Tempo de resposta</dt><dd>{{ formatarNumero(teste.tempoMs) }} ms</dd></div>
+        <div><dt>Tokens de entrada</dt><dd>{{ formatarNumero(teste.resposta.consumo.entrada) }}</dd></div>
+        <div><dt>Tokens de saída</dt><dd>{{ formatarNumero(teste.resposta.consumo.saida) }}</dd></div>
+        <div><dt>Tokens de cache</dt><dd>{{ formatarNumero(teste.resposta.consumo.cache) }}</dd></div>
+      </dl>
+      <h3>Resposta</h3>
+      <pre class="model-response">{{ teste.resposta.texto }}</pre>
+    </section>
+  }
+</section>

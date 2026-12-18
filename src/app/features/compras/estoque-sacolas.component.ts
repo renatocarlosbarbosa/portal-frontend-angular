@@ -1,3 +1,4 @@
+import { PageHelpComponent } from '../../shared/page-help/page-help.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -30,7 +31,7 @@ interface EstoqueSacolaSortState {
 
 @Component({
   selector: 'app-estoque-sacolas',
-  imports: [ReactiveFormsModule],
+  imports: [PageHelpComponent, ReactiveFormsModule],
   templateUrl: './estoque-sacolas.component.html',
   styleUrl: './estoque-sacolas.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

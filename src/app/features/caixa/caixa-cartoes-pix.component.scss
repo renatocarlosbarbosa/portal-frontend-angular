@@ -83,6 +83,16 @@ input {
   font-weight: 700;
 }
 
+.field-error {
+  color: var(--color-danger);
+  font-size: 0.8rem;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .fixed-footer {
   position: fixed;
   right: 24px;
