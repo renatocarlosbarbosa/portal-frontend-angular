@@ -68,12 +68,13 @@ export class ProdutoEstoqueService {
   private criarParametrosConsulta(
     filtros: ProdutoEstoqueFiltros,
     limite: number,
-  ): Record<string, string | number> {
-    const params: Record<string, string | number> = {
+  ): Record<string, string | number | readonly string[]> {
+    const params: Record<string, string | number | readonly string[]> = {
       limite,
       termo: filtros.termo,
     };
 
+    if (filtros.classificacoes?.length) params['classificacao'] = filtros.classificacoes;
     this.adicionarFiltroFlag(params, 'ativo', filtros.ativo);
     this.adicionarFiltroFlag(params, 'ativoVenda', filtros.ativoVenda);
 
@@ -81,7 +82,7 @@ export class ProdutoEstoqueService {
   }
 
   private adicionarFiltroFlag(
-    params: Record<string, string | number>,
+    params: Record<string, string | number | readonly string[]>,
     nome: string,
     valor: ProdutoEstoqueFlagFiltro,
   ): void {

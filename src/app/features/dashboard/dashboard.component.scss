@@ -154,7 +154,7 @@ h1 {
 .day-card__totals {
   display: grid;
   gap: 6px;
-  grid-template-columns: repeat(5, minmax(104px, 1fr));
+  grid-template-columns: repeat(6, minmax(104px, 1fr));
 }
 
 .total-item {
@@ -288,6 +288,12 @@ tbody tr:last-child td {
 
 tbody td:not(:first-child) {
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1360px) {
+  .day-card__totals {
+    grid-template-columns: repeat(3, minmax(104px, 1fr));
+  }
 }
 
 @media (max-width: 1180px) {

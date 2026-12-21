@@ -15,6 +15,9 @@ import {
 
 import { ProdutoEstoqueFlagFiltro, ProdutoEstoqueLinha } from './produto-estoque';
 import { ProdutoEstoqueService } from './produto-estoque.service';
+import { compararEstoquesPorLoja, ModoCoresEstoque } from './estoque-comparacao';
+import { FiltroClassificacaoProdutoComponent } from '../../shared/filtro-classificacao-produto/filtro-classificacao-produto.component';
+
 
 type EstoqueSortColumn = 'idProduto' | 'produto' | 'subgrupo' | 'total' | `loja:${string}`;
 type SortDirection = 'asc' | 'desc';
@@ -28,7 +31,7 @@ interface EstoqueSortState {
 
 @Component({
   selector: 'app-estoque-produtos',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, FiltroClassificacaoProdutoComponent],
   templateUrl: './estoque-produtos.component.html',
   styleUrl: './estoque-produtos.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,11 +39,17 @@ interface EstoqueSortState {
 export class EstoqueProdutosComponent {
   private readonly produtoEstoqueService = inject(ProdutoEstoqueService);
 
+  protected readonly filtroClassificacao = new FormControl<readonly string[]>([], { nonNullable: true });
   protected readonly filtro = new FormControl('', { nonNullable: true });
   protected readonly filtroAtivo = new FormControl<ProdutoEstoqueFlagFiltro>('true', { nonNullable: true });
   protected readonly filtroAtivoVenda = new FormControl<ProdutoEstoqueFlagFiltro>('true', { nonNullable: true });
   protected readonly filtroQuantidade = new FormControl<EstoqueQuantidadeFiltro>('todos', { nonNullable: true });
   protected readonly filtroLoja = new FormControl<EstoqueLojaFiltro>('todas', { nonNullable: true });
+  protected readonly modoCores = new FormControl<ModoCoresEstoque>('menor-vermelho', { nonNullable: true });
+  private readonly modoCoresValor = toSignal(
+    this.modoCores.valueChanges,
+    { initialValue: this.modoCores.value },
+  );
   protected readonly filtroQuantidadeValor = toSignal(
     this.filtroQuantidade.valueChanges.pipe(startWith(this.filtroQuantidade.value)),
     { initialValue: this.filtroQuantidade.value },
@@ -60,20 +69,22 @@ export class EstoqueProdutosComponent {
       this.filtro.valueChanges.pipe(startWith(this.filtro.value)),
       this.filtroAtivo.valueChanges.pipe(startWith(this.filtroAtivo.value)),
       this.filtroAtivoVenda.valueChanges.pipe(startWith(this.filtroAtivoVenda.value)),
+      this.filtroClassificacao.valueChanges.pipe(startWith(this.filtroClassificacao.value)),
     ]).pipe(
       debounceTime(350),
       distinctUntilChanged(
-        ([termoAnterior, ativoAnterior, ativoVendaAnterior], [termoAtual, ativoAtual, ativoVendaAtual]) =>
+        ([termoAnterior, ativoAnterior, ativoVendaAnterior, classificacaoAnterior],
+         [termoAtual, ativoAtual, ativoVendaAtual, classificacaoAtual]) =>
           termoAnterior === termoAtual &&
           ativoAnterior === ativoAtual &&
-          ativoVendaAnterior === ativoVendaAtual,
+          ativoVendaAnterior === ativoVendaAtual && classificacaoAnterior === classificacaoAtual,
       ),
       tap(() => {
         this.carregando.set(true);
         this.erroCarregamento.set(false);
       }),
-      switchMap(([termo, ativo, ativoVenda]) =>
-        this.produtoEstoqueService.listarMatriz({ termo, ativo, ativoVenda }).pipe(
+      switchMap(([termo, ativo, ativoVenda, classificacoes]) =>
+        this.produtoEstoqueService.listarMatriz({ termo, ativo, ativoVenda, classificacoes }).pipe(
           catchError(() => {
             this.erroCarregamento.set(true);
             return of({ lojas: [], linhas: [] });
@@ -98,9 +109,6 @@ export class EstoqueProdutosComponent {
 
     return this.matriz().linhas;
   });
-  protected readonly totalQuantidade = computed(() =>
-    this.linhasFiltradas().reduce((total, linha) => total + this.quantidadeLinhaFiltroLoja(linha), 0),
-  );
   protected readonly lojasExibidas = computed(() => {
     const lojaSelecionada = this.filtroLojaValor();
 
@@ -120,6 +128,15 @@ export class EstoqueProdutosComponent {
     });
   });
 
+  protected readonly linhasComDestaques = computed(() => {
+    const lojas = this.lojasExibidas();
+    const modo = this.modoCoresValor();
+    return this.linhasOrdenadas().map(linha => ({
+      ...linha,
+      destaquesPorLoja: compararEstoquesPorLoja(linha.quantidadePorLoja, lojas, modo),
+    }));
+  });
+
   protected formatarQuantidade(valor: number | undefined): string {
     if (!valor) {
       return '-';
@@ -129,6 +146,7 @@ export class EstoqueProdutosComponent {
   }
 
   protected limparFiltro(): void {
+    this.filtroClassificacao.setValue([]);
     this.filtro.setValue('');
     this.filtroAtivo.setValue('true');
     this.filtroAtivoVenda.setValue('true');

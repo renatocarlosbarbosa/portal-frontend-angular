@@ -36,12 +36,16 @@
             autocomplete="off"
           />
         </label>
+        <div class="classification-actions">
+          <div class="classification-field">
+            <label for="sales-classification">Classificação</label>
+            <app-filtro-classificacao-produto inputId="sales-classification"
+              [selecionados]="filtros.controls.classificacoes.value"
+              (aplicarSelecao)="aplicarClassificacao($event)" />
+          </div>
+          <button type="button" class="secondary-action" (click)="limparFiltros()">Limpar</button>
+        </div>
       </form>
-      <div class="quick-actions" aria-label="Atalhos do relatorio">
-        <button type="button" (click)="aplicarHoje()">Hoje</button>
-        <button type="button" (click)="aplicarMesAtual()">Mes atual</button>
-        <button type="button" (click)="limparFiltros()">Limpar</button>
-      </div>
     </div>
   </header>
 
@@ -103,7 +107,8 @@
 
       <div class="table-wrap">
         <table>
-          <caption>Relatorio de produtos vendidos com quantidade por loja</caption>
+          <caption>Relatorio de produtos vendidos com quantidade por loja. Cores por produto:
+            vermelho para menor quantidade, amarelo para quantidade intermediária e verde para maior quantidade.</caption>
           <thead>
             <tr>
               <th scope="col" class="code-column" [attr.aria-sort]="ariaSort('idProduto')">
@@ -146,13 +151,18 @@
             </tr>
           </thead>
           <tbody>
-            @for (venda of produtosMatriz(); track trackProdutoMatriz($index, venda)) {
+            @for (venda of produtosComDestaques(); track trackProdutoMatriz($index, venda)) {
               <tr>
                 <td class="code-column">{{ venda.idProduto }}</td>
                 <td class="description-column">{{ venda.descricaoProduto ?? '-' }}</td>
                 @for (loja of lojasMatriz(); track loja) {
-                  <td class="number-column">
+                  @let destaque = venda.destaquesPorLoja[loja];
+                  <td [class]="destaque ? 'number-column sales-color sales-color-' + destaque.nivel : 'number-column'"
+                    [attr.title]="destaque?.descricao ?? null">
                     {{ formatarQuantidade(venda.quantidadePorLoja[loja]) }}
+                    @if (destaque) {
+                      <span class="sales-color-label"> — {{ destaque.descricao }}</span>
+                    }
                   </td>
                 }
                 <td class="number-column total-column">{{ formatarQuantidade(venda.quantidade) }}</td>

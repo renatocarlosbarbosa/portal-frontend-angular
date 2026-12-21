@@ -1,3 +1,5 @@
+@use 'sass:color';
+
 :host {
   display: block;
 }
@@ -11,7 +13,7 @@
   display: grid;
   align-items: end;
   gap: 14px;
-  grid-template-columns: minmax(0, 1fr) minmax(560px, 820px);
+  grid-template-columns: 1fr;
 }
 
 .eyebrow {
@@ -47,8 +49,18 @@ h1 {
 .filters {
   display: grid;
   gap: 8px;
-  grid-template-columns: repeat(2, minmax(126px, 0.7fr)) minmax(110px, 0.6fr) minmax(220px, 1.4fr);
+  grid-template-columns: repeat(2, minmax(126px, 0.7fr)) minmax(110px, 0.6fr) minmax(190px, 1.2fr) minmax(260px, 1.5fr);
 }
+
+.classification-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.classification-field { display: grid; gap: 5px; min-width: 0; }
 
 .filters label {
   display: grid;
@@ -68,15 +80,8 @@ h1 {
   color: var(--color-text);
 }
 
-.quick-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.quick-actions button {
-  min-height: 32px;
+.secondary-action {
+  min-height: 40px;
   padding: 0 10px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
@@ -85,8 +90,8 @@ h1 {
   font-weight: 800;
 }
 
-.quick-actions button:hover,
-.quick-actions button:focus-visible,
+.secondary-action:hover,
+.secondary-action:focus-visible,
 .filters input:focus-visible,
 .filters select:focus-visible {
   border-color: var(--color-primary);
@@ -101,11 +106,11 @@ h1 {
 
 .summary-grid article {
   display: grid;
-  gap: 4px;
-  min-height: 68px;
-  padding: 10px;
+  gap: 2px;
+  min-height: 50px;
+  padding: 6px 10px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-control);
   background: var(--color-surface);
   box-shadow: var(--shadow-subtle);
 }
@@ -114,6 +119,7 @@ h1 {
   color: var(--color-text-muted);
   font-size: 0.68rem;
   font-weight: 800;
+  line-height: 1.15;
   text-transform: uppercase;
 }
 
@@ -263,7 +269,8 @@ table {
   font-size: 0.78rem;
 }
 
-caption {
+caption,
+.sales-color-label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -362,6 +369,22 @@ tbody tr:hover:not(.store-row):not(.store-total-row) {
   font-weight: 900;
 }
 
+.sales-color {
+  color: #3b3030;
+  font-weight: 800;
+}
+
+// Escala fixa, suave e proporcional: vermelho -> amarelo -> verde.
+@for $nivel from 0 through 100 {
+  .sales-color-#{$nivel} {
+    @if $nivel <= 50 {
+      background: color.mix(#fff1b8, #f8d7da, $nivel * 2%);
+    } @else {
+      background: color.mix(#d9f2dd, #fff1b8, ($nivel - 50) * 2%);
+    }
+  }
+}
+
 @media (max-width: 1180px) {
   .page-header,
   .summary-grid {
@@ -371,14 +394,14 @@ tbody tr:hover:not(.store-row):not(.store-total-row) {
   .filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .classification-actions {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 720px) {
   .filters {
     grid-template-columns: 1fr;
-  }
-
-  .quick-actions {
-    justify-content: flex-start;
   }
 }

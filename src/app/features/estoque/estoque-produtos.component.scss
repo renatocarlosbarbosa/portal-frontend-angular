@@ -1,3 +1,5 @@
+@use 'sass:color';
+
 :host {
   display: block;
 }
@@ -11,22 +13,21 @@
   display: grid;
   align-items: end;
   gap: 16px;
-  grid-template-columns: minmax(0, 1fr) minmax(760px, 1100px);
+  grid-template-columns: 1fr;
 }
 
 .search-actions {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: 8px;
-  grid-template-columns:
-    minmax(220px, 1fr)
-    minmax(96px, 115px)
-    minmax(118px, 135px)
-    minmax(150px, 170px)
-    minmax(96px, 115px)
-    auto
-    auto;
 }
+
+.search-actions > .search-field { flex: 1 1 88px; min-width: 0; }
+.search-actions > .search-field:first-child { flex: 2 1 180px; }
+.search-actions > .classification-field { flex: 2 1 240px; }
+.search-actions > .stock-color-field { flex: 0 0 auto; }
+.classification-field > label { color: var(--color-text-muted); font-size: 0.82rem; }
 
 .eyebrow {
   color: var(--color-primary);
@@ -74,6 +75,103 @@ h1 {
   outline: 3px solid rgb(0 113 227 / 18%);
 }
 
+.stock-color-options {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+
+.stock-color-option {
+  position: relative;
+  cursor: pointer;
+}
+
+.stock-color-option input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.stock-color-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  height: 40px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.stock-color-symbol {
+  --stock-arrow-down: #cf2830;
+  --stock-arrow-up: #4a8c12;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 40px;
+  height: 30px;
+}
+
+.stock-color-symbol--inverted {
+  --stock-arrow-down: #4a8c12;
+  --stock-arrow-up: #cf2830;
+}
+
+.stock-color-arrow {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 30px;
+  background: linear-gradient(to bottom, transparent 0% 40%, currentColor 40% 100%);
+  clip-path: polygon(31% 0, 69% 0, 69% 66%, 100% 66%, 50% 100%, 0 66%, 31% 66%);
+}
+
+.stock-color-arrow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, currentColor 0.35px, transparent 0.6px),
+    radial-gradient(circle, currentColor 0.65px, transparent 0.85px),
+    radial-gradient(circle, currentColor 0.95px, transparent 1.15px),
+    radial-gradient(circle, currentColor 1.2px, transparent 1.4px);
+  background-size: 3px 3px;
+  background-position: center 0, center 3px, center 6px, center 9px;
+  background-repeat: repeat-x;
+}
+
+.stock-color-symbol .stock-color-arrow--down {
+  color: var(--stock-arrow-down);
+}
+
+.stock-color-symbol .stock-color-arrow--up {
+  color: var(--stock-arrow-up);
+  transform: rotate(180deg);
+}
+
+.stock-color-option input:checked + .stock-color-preview {
+  border-color: var(--color-primary);
+  background: #e8f2ff;
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.stock-color-option input:focus-visible + .stock-color-preview {
+  outline: 3px solid rgb(0 113 227 / 24%);
+  outline-offset: 2px;
+}
+
 .secondary-action {
   min-height: 40px;
   padding: 0 12px;
@@ -111,23 +209,6 @@ h1 {
   color: var(--color-danger);
 }
 
-.matrix-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.matrix-summary span {
-  padding: 6px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-subtle);
-  color: var(--color-text-muted);
-  font-size: 0.82rem;
-  font-weight: 800;
-}
-
 .table-wrap {
   overflow: auto;
   border: 1px solid var(--color-border);
@@ -142,7 +223,8 @@ table {
   font-size: 0.84rem;
 }
 
-caption {
+caption,
+.stock-color-label {
   height: 1px;
   overflow: hidden;
   position: absolute;
@@ -250,12 +332,25 @@ thead .product-column {
   font-weight: 800;
 }
 
+.stock-color {
+  color: #3b3030;
+  font-weight: 800;
+}
+
+// Escala percentual, com as cores centralizadas no SCSS e sem estilos inline.
+@for $nivel from 0 through 100 {
+  .stock-color-#{$nivel} {
+    background: color.mix(#d9f2dd, #f8d7da, $nivel * 1%);
+  }
+}
+
 @media (max-width: 780px) {
   .page-header {
     grid-template-columns: 1fr;
   }
 
   .search-actions {
+    display: grid;
     grid-template-columns: 1fr;
   }
 

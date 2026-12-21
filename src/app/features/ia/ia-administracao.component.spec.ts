@@ -40,8 +40,11 @@ describe('Teste administrativo da IA pelo portal', () => {
   it('consulta status com JWT sem fazer teste automaticamente', () => {
     const { fixture, http, botao } = criar();
     expect(botao.disabled).toBe(true);
-    const req = http.expectOne('/api/ia/admin/status');
+    const req = http.expectOne(req => req.url === '/api/ia/admin/status');
     expect(req.request.method).toBe('GET');
+    expect(req.request.params.has('consulta')).toBe(true);
+    expect(req.request.headers.get('Cache-Control')).toBe('no-cache');
+    expect(req.request.headers.get('Pragma')).toBe('no-cache');
     expect(req.request.headers.get('Authorization')).toBe('Bearer jwt-simulado');
     req.flush(configuracao);
     fixture.detectChanges();
@@ -55,7 +58,7 @@ describe('Teste administrativo da IA pelo portal', () => {
     { ...configuracao, credencialConfigurada: false },
   ])('nao permite testar se desabilitada ou sem credencial ($habilitada/$credencialConfigurada)', estado => {
     const { fixture, http, botao } = criar();
-    http.expectOne('/api/ia/admin/status').flush(estado);
+    http.expectOne(req => req.url === '/api/ia/admin/status').flush(estado);
     fixture.detectChanges();
     expect(botao.disabled).toBe(true);
     botao.click();
@@ -64,7 +67,7 @@ describe('Teste administrativo da IA pelo portal', () => {
 
   it('executa uma unica chamada por clique e mostra resposta, tempo e consumo', () => {
     const { fixture, http, botao } = criar();
-    http.expectOne('/api/ia/admin/status').flush(configuracao);
+    http.expectOne(req => req.url === '/api/ia/admin/status').flush(configuracao);
     fixture.detectChanges();
     botao.click();
     botao.click();
@@ -87,7 +90,7 @@ describe('Teste administrativo da IA pelo portal', () => {
 
   it('apresenta a mensagem de limite sem repetir uma chamada cobrada', () => {
     const { fixture, http, botao } = criar();
-    http.expectOne('/api/ia/admin/status').flush(configuracao);
+    http.expectOne(req => req.url === '/api/ia/admin/status').flush(configuracao);
     fixture.detectChanges();
     botao.click();
     http.expectOne('/api/ia/admin/teste-comunicacao').flush(
@@ -103,19 +106,36 @@ describe('Teste administrativo da IA pelo portal', () => {
 
   it('permite atualizar o status apos falha e orienta quando o backend nao foi atualizado', () => {
     const { fixture, http, botao } = criar();
-    http.expectOne('/api/ia/admin/status').flush(null, { status: 404, statusText: 'Not Found' });
+    http.expectOne(req => req.url === '/api/ia/admin/status').flush(null, { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
     expect(botao.disabled).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('nesta versão do backend');
     (fixture.nativeElement.querySelector('.secondary-action') as HTMLButtonElement).click();
-    http.expectOne('/api/ia/admin/status').flush(configuracao);
+    http.expectOne(req => req.url === '/api/ia/admin/status').flush(configuracao);
     fixture.detectChanges();
     expect(botao.disabled).toBe(false);
   });
 
+  it('atualizar status consulta novamente e mostra credencial ausente sem usar o resultado anterior', () => {
+    const { fixture, http, botao } = criar();
+    const primeira = http.expectOne(req => req.url === '/api/ia/admin/status');
+    const chave = primeira.request.params.get('consulta');
+    primeira.flush(configuracao);
+    fixture.detectChanges();
+    expect(botao.disabled).toBe(false);
+    (fixture.nativeElement.querySelector('.secondary-action') as HTMLButtonElement).click();
+    const segunda = http.expectOne(req => req.url === '/api/ia/admin/status');
+    expect(segunda.request.params.get('consulta')).not.toBe(chave);
+    segunda.flush({ ...configuracao, credencialConfigurada: false });
+    fixture.detectChanges();
+    expect(botao.disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Configure a credencial no servidor');
+    http.expectNone(req => req.method === 'POST');
+  });
+
   it('apresenta acesso negado do servidor sem liberar o botao', () => {
     const { fixture, http, botao } = criar();
-    http.expectOne('/api/ia/admin/status').flush(null, { status: 403, statusText: 'Forbidden' });
+    http.expectOne(req => req.url === '/api/ia/admin/status').flush(null, { status: 403, statusText: 'Forbidden' });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('exclusiva para administradores');
     expect(botao.disabled).toBe(true);

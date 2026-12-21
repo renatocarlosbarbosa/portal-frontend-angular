@@ -15,9 +15,12 @@ export class VendasProdutosService {
     dataFinal: string;
     sapLoja?: string | null;
     termo?: string | null;
+    classificacoes?: readonly string[];
   }): Observable<readonly VendaProdutoResumo[]> {
     return this.httpClient.get<readonly VendaProdutoResumo[]>('/api/vendas/produtos', {
-      params: this.criarParams(filtros),
+      params: this.criarParams({ dataInicial: filtros.dataInicial, dataFinal: filtros.dataFinal,
+        sapLoja: filtros.sapLoja, termo: filtros.termo })
+        .appendAll({ classificacao: filtros.classificacoes ?? [] }),
     });
   }
 

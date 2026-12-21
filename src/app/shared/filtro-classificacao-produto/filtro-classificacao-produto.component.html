@@ -1,0 +1,73 @@
+<button #botao type="button" class="classificacao-produto-campo" [id]="inputId()"
+  aria-haspopup="dialog" [attr.aria-expanded]="aberto()" [attr.aria-controls]="inputId() + '-painel'"
+  aria-label="Seção / Grupo / Subgrupo" (click)="painel().toggle($event)">
+    <span class="classificacao-produto-valor" [title]="resumo()">
+      <i class="pi pi-sitemap" aria-hidden="true"></i>
+      <span>{{ resumo() }}</span>
+    </span>
+  <i class="pi pi-chevron-down" aria-hidden="true"></i>
+</button>
+<p-popover appendTo="body" styleClass="classificacao-produto-painel"
+  ariaLabel="Filtro de classificação de produtos" [pt]="ptPainel()"
+  (onShow)="abrir()" (onHide)="fechar()">
+  <div (keydown.escape)="voltarFoco()">
+
+    <div class="classificacao-produto-cabecalho">
+      <input #campoPesquisa type="search" [formControl]="pesquisa"
+        placeholder="Pesquisar classificação..." aria-label="Pesquisar classificação"
+        autocomplete="off" />
+      <div class="classificacao-produto-acoes">
+        <label>
+          <input type="checkbox" [checked]="todosSelecionados()"
+            [indeterminate]="parcialmenteSelecionados()"
+            [disabled]="carregando() || erro() || !valores().length"
+            (change)="alternarTodos($event)" />
+          Selecionar todos
+        </label>
+        <button type="button" (click)="limpar()" [disabled]="!quantidade()">Limpar</button>
+      </div>
+      @if (erro()) {
+        <div class="classificacao-produto-erro" role="alert">
+          Não foi possível carregar as classificações.
+          <button type="button" (click)="carregar()">Tentar novamente</button>
+        </div>
+      }
+    </div>
+    <div class="classificacao-produto-arvore">
+      <p-tree [value]="opcoes()" selectionMode="checkbox" [selection]="nosSelecionados()"
+        [propagateSelectionDown]="false" [propagateSelectionUp]="false" [metaKeySelection]="false"
+        ariaLabel="Classificações de produtos" [pt]="ptArvore"
+        (onNodeSelect)="selecionarNo($event.node, true)" (onNodeUnselect)="selecionarNo($event.node, false)"
+        (onNodeExpand)="expandir($event.node, true)" (onNodeCollapse)="expandir($event.node, false)">
+  <ng-template pTemplate="default" let-no>
+    <span class="classificacao-produto-no" [class.classificacao-produto-secao]="no.data.nivel === 'secao'">
+      <span>{{ no.label }}</span>
+      @if (!no.leaf && no.data.quantidadeSelecionada > 0) {
+        <small>{{ no.data.quantidadeSelecionada }}/{{ no.data.valores.length }}</small>
+      }
+    </span>
+  </ng-template>
+  <ng-template #empty>
+    <span class="classificacao-produto-vazio">
+      {{ carregando() ? 'Carregando classificações...' : 'Nenhuma classificação encontrada.' }}
+    </span>
+  </ng-template>
+      </p-tree>
+    </div>
+    <div class="classificacao-produto-rodape">
+      <span aria-live="polite">{{ textoQuantidade(quantidade()) }}</span>
+      <button type="button" class="classificacao-produto-aplicar"
+        [disabled]="carregando() || erro()" (click)="aplicar()">Aplicar seleção</button>
+    </div>
+  </div>
+</p-popover>
+@if (exibirChips() && chips().length) {
+  <div class="classificacao-produto-chips" role="group" aria-label="Classificações aplicadas">
+    @for (no of chips(); track no.key) {
+      <button type="button" [attr.aria-label]="'Remover classificação ' + no.data!.caminho"
+        (click)="removerChip(no.data!.valores[0])">
+        {{ no.data!.caminho }} <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+}

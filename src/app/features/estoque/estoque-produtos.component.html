@@ -16,6 +16,12 @@
           autocomplete="off"
         />
       </label>
+      <div class="search-field classification-field">
+        <label for="stock-classification">Classificação</label>
+        <app-filtro-classificacao-produto inputId="stock-classification"
+          [selecionados]="filtroClassificacao.value"
+          (aplicarSelecao)="filtroClassificacao.setValue($event)" />
+      </div>
       <label class="search-field" for="stock-active">
         <span>Ativo</span>
         <select id="stock-active" [formControl]="filtroAtivo">
@@ -49,6 +55,31 @@
           }
         </select>
       </label>
+      <div class="search-field stock-color-field">
+        <span id="stock-colors-label">Cores por loja</span>
+        <div id="stock-colors" class="stock-color-options" role="radiogroup" aria-labelledby="stock-colors-label">
+          <label class="stock-color-option" title="Menor estoque em vermelho / maior em verde">
+            <input type="radio" name="stock-colors" [formControl]="modoCores" value="menor-vermelho"
+              aria-label="Menor vermelho / maior verde" />
+            <span class="stock-color-preview">
+              <span class="stock-color-symbol" aria-hidden="true">
+                <span class="stock-color-arrow stock-color-arrow--down"></span>
+                <span class="stock-color-arrow stock-color-arrow--up"></span>
+              </span>
+            </span>
+          </label>
+          <label class="stock-color-option" title="Menor estoque em verde / maior em vermelho">
+            <input type="radio" name="stock-colors" [formControl]="modoCores" value="menor-verde"
+              aria-label="Menor verde / maior vermelho" />
+            <span class="stock-color-preview">
+              <span class="stock-color-symbol stock-color-symbol--inverted" aria-hidden="true">
+                <span class="stock-color-arrow stock-color-arrow--down"></span>
+                <span class="stock-color-arrow stock-color-arrow--up"></span>
+              </span>
+            </span>
+          </label>
+        </div>
+      </div>
       <button type="button" class="secondary-action" (click)="exportarInventarioCiss()">
         Exportar TXT
       </button>
@@ -66,12 +97,6 @@
     } @else if (linhasFiltradas().length === 0) {
       <p class="state-message">Nenhum produto encontrado para o filtro informado.</p>
     } @else {
-      <div class="matrix-summary">
-        <span>{{ linhasFiltradas().length }} produtos</span>
-        <span>{{ lojasExibidas().length }} lojas</span>
-        <span>{{ formatarQuantidade(totalQuantidade()) }} unidades</span>
-      </div>
-
       <div class="table-wrap">
         <table>
           <caption>
@@ -114,7 +139,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (linha of linhasOrdenadas(); track linha.idProduto) {
+            @for (linha of linhasComDestaques(); track linha.idProduto) {
               <tr>
                 <td>{{ linha.idProduto }}</td>
                 <th scope="row" class="product-column">
@@ -122,8 +147,13 @@
                 </th>
                 <td>{{ linha.subgrupoNome ?? '-' }}</td>
                 @for (loja of lojasExibidas(); track loja) {
-                  <td class="quantity-column">
+                  @let destaque = linha.destaquesPorLoja[loja];
+                  <td [class]="destaque ? 'quantity-column stock-color stock-color-' + destaque.nivel : 'quantity-column'"
+                    [attr.title]="destaque?.descricao ?? null">
                     {{ formatarQuantidade(linha.quantidadePorLoja[loja]) }}
+                    @if (destaque) {
+                      <span class="stock-color-label"> — {{ destaque.descricao }}</span>
+                    }
                   </td>
                 }
                 <td class="quantity-column total-column">{{ formatarQuantidade(linha.total) }}</td>

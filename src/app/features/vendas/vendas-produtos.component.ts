@@ -12,7 +12,10 @@ import {
   tap,
 } from 'rxjs';
 
+import { FiltroClassificacaoProdutoComponent } from '../../shared/filtro-classificacao-produto/filtro-classificacao-produto.component';
+
 import { VendaProdutoResumo } from './vendas-produtos';
+import { compararVendasPorLoja } from './vendas-produtos-comparacao';
 import {
   alternarFiltroHierarquia,
   filtrarVendasPorHierarquia,
@@ -52,7 +55,7 @@ interface VendaProdutoMatrizLinha {
 
 @Component({
   selector: 'app-vendas-produtos',
-  imports: [PageHelpComponent, ReactiveFormsModule],
+  imports: [PageHelpComponent, ReactiveFormsModule, FiltroClassificacaoProdutoComponent],
   templateUrl: './vendas-produtos.component.html',
   styleUrl: './vendas-produtos.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,6 +86,7 @@ export class VendasProdutosComponent {
     dataFinal: [this.obterDataHoje()],
     sapLoja: [''],
     termo: [''],
+    classificacoes: this.formBuilder.nonNullable.control<readonly string[]>([]),
   });
   private readonly vendasConsultadas = toSignal(
     this.filtros.valueChanges.pipe(
@@ -99,6 +103,7 @@ export class VendasProdutosComponent {
             dataFinal: filtros.dataFinal ?? '',
             sapLoja: filtros.sapLoja || null,
             termo: filtros.termo || null,
+            classificacoes: filtros.classificacoes ?? [],
           })
           .pipe(
             catchError(() => {
@@ -117,6 +122,13 @@ export class VendasProdutosComponent {
   );
   protected readonly lojasMatriz = computed(() => this.listarLojasMatriz(this.vendas()));
   protected readonly produtosMatriz = computed(() => this.montarMatrizProdutos(this.vendas()));
+  protected readonly produtosComDestaques = computed(() => {
+    const lojas = this.lojasMatriz();
+    return this.produtosMatriz().map(produto => ({
+      ...produto,
+      destaquesPorLoja: compararVendasPorLoja(produto.quantidadePorLoja, lojas),
+    }));
+  });
   protected readonly totalProdutosExibidos = computed(() => this.produtosMatriz().length);
   protected readonly totalQuantidade = computed(() =>
     this.vendas().reduce((total, venda) => total + venda.quantidade, 0),
@@ -191,19 +203,9 @@ export class VendasProdutosComponent {
     })}%`;
   }
 
-  protected aplicarHoje(): void {
-    const hoje = this.obterDataHoje();
-    this.filtros.patchValue({
-      dataInicial: hoje,
-      dataFinal: hoje,
-    });
-  }
-
-  protected aplicarMesAtual(): void {
-    this.filtros.patchValue({
-      dataInicial: formatarDataInputLocal(new Date(this.hoje.getFullYear(), this.hoje.getMonth(), 1)),
-      dataFinal: this.obterDataHoje(),
-    });
+  protected aplicarClassificacao(valores: readonly string[]): void {
+    this.filtrosResumo.set({});
+    this.filtros.controls.classificacoes.setValue(valores);
   }
 
   protected limparFiltros(): void {
@@ -211,6 +213,7 @@ export class VendasProdutosComponent {
     this.filtros.patchValue({
       sapLoja: '',
       termo: '',
+      classificacoes: [],
     });
   }
 

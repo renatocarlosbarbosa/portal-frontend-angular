@@ -57,6 +57,7 @@ export class VendasDashboardService {
           value: this.formatarDecimal(quantidadePorAtendimento),
         },
         { label: 'Valor total bruto', value: this.formatarMoeda(valorTotalBruto) },
+        { label: 'Desconto médio (%)', value: this.formatarDescontoMedio(valorTotalBruto, valorTotalLiquido) },
       ],
       lojas: vendas
         .slice()
@@ -76,6 +77,7 @@ export class VendasDashboardService {
               value: this.formatarDecimal(venda.quantidadePorAtendimento),
             },
             { label: 'Valor total bruto', value: this.formatarMoeda(venda.valorTotalBruto) },
+            { label: 'Desconto médio (%)', value: this.formatarDescontoMedio(venda.valorTotalBruto, venda.valorTotalLiquido) },
           ],
         })),
     };
@@ -86,6 +88,14 @@ export class VendasDashboardService {
     campo: 'valorTotalBruto' | 'valorTotalLiquido' | 'cuponsEmitidos' | 'quantidadeProduto',
   ): number {
     return vendas.reduce((total, venda) => total + venda[campo], 0);
+  }
+
+  private formatarDescontoMedio(valorBruto: number, valorLiquido: number): string {
+    if (!Number.isFinite(valorBruto) || !Number.isFinite(valorLiquido) || valorBruto === 0) {
+      return '—';
+    }
+    const percentual = (valorBruto - valorLiquido) / valorBruto * 100;
+    return Number.isFinite(percentual) ? `${this.formatarDecimal(percentual)}%` : '—';
   }
 
   private formatarMoeda(valor: number): string {

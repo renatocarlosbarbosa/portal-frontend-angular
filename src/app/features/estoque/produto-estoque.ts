@@ -33,6 +33,7 @@ export interface ProdutoEstoqueMatriz {
 export type ProdutoEstoqueFlagFiltro = 'todos' | 'true' | 'false';
 
 export interface ProdutoEstoqueFiltros {
+  readonly classificacoes?: readonly string[];
   readonly termo: string;
   readonly ativo: ProdutoEstoqueFlagFiltro;
   readonly ativoVenda: ProdutoEstoqueFlagFiltro;
