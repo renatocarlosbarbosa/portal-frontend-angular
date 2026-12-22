@@ -1,0 +1,27 @@
+:host ::ng-deep .war-room-edicao-dialog { width: min(1000px, calc(100vw - 28px)); max-height: 92dvh; }
+form { font-size: .84rem; color: var(--color-text); }
+fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+.secao { border-top: 1px solid var(--color-border); padding: 16px 0; margin-top: 18px; }
+legend { font-size: .94rem; font-weight: 600; padding: 0 5px 0 0; }
+.campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+label, .campo { display: grid; gap: 6px; min-width: 0; }
+label, .campo > span { color: var(--color-text-muted); font-size: .78rem; }
+input, select, textarea { width: 100%; min-width: 0; min-height: 38px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); padding: 8px 10px; background: var(--color-surface); color: var(--color-text); }
+.opcao { display: flex; align-items: center; gap: 8px; color: var(--color-text); }
+.opcao input { width: 18px; min-height: 18px; flex-shrink: 0; accent-color: var(--color-primary); }
+.lojas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.ajuda { font-size: .78rem; line-height: 1.5; color: var(--color-text-muted); }
+.busca { display: flex; align-items: end; gap: 10px; margin-top: 12px; }
+.busca label { flex: 1; }
+.produtos { display: grid; gap: 9px; max-height: 240px; overflow: auto; margin: 12px 0; }
+.paginacao { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .76rem; }
+.linhas { display: grid; gap: 10px; margin-bottom: 10px; }
+.linha-meta { display: grid; grid-template-columns: minmax(150px, 1.4fr) repeat(3, minmax(80px, 1fr)) auto; align-items: end; gap: 8px; }
+button { min-height: 36px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); padding: 8px 12px; font-weight: 500; }
+button:disabled { opacity: .6; }
+.primario { color: white; border-color: var(--color-primary); background: var(--color-primary); }
+.erro { color: var(--color-danger); padding: 10px; border: 1px solid currentColor; border-radius: var(--radius-control); }
+footer { display: flex; justify-content: end; gap: 8px; padding-top: 16px; border-top: 1px solid var(--color-border); }
+.visualmente-oculto { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (max-width: 760px) { .campos, .lojas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .linha-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .campos, .lojas { grid-template-columns: 1fr; } .paginacao { flex-wrap: wrap; } }

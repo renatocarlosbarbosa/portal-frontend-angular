@@ -1,0 +1,117 @@
+<p-dialog [visible]="visivel()" [modal]="true" [closable]="!salvando()" [closeOnEscape]="!salvando()"
+  [header]="edicao() ? 'Editar edição da campanha' : 'Nova edição de campanha'"
+  styleClass="war-room-edicao-dialog" (onHide)="fechar.emit()">
+  <form [formGroup]="form" (ngSubmit)="salvar()">
+    <fieldset [disabled]="salvando()">
+      <legend class="visualmente-oculto">Configuração da edição</legend>
+      @if (erro()) { <p class="erro" role="alert">{{ erro() }}</p> }
+      <div class="campos">
+        <label>Campanha
+          <select formControlName="campanhaId" [attr.disabled]="edicao() ? '' : null">
+            <option [ngValue]="0">Criar nova campanha</option>
+            @for (campanha of campanhas(); track campanha.id) { <option [ngValue]="campanha.id">{{ campanha.nome }}</option> }
+          </select>
+        </label>
+        @if (!form.controls.campanhaId.value) { <label>Nome da campanha<input formControlName="nomeCampanha" maxlength="120" placeholder="Ex.: Páscoa" /></label> }
+        <label>Ano<input type="number" formControlName="ano" min="2000" max="2200" required /></label>
+        <label>Data do evento (D0)<input type="date" formControlName="d0" required /></label>
+        <label>Início comercial<input type="date" formControlName="inicioComercial" required /></label>
+        <label>Fim comercial<input type="date" formControlName="fimComercial" required /></label>
+        <label>Dias de acompanhamento<input type="number" formControlName="diasAcompanhamento" min="1" max="366" required /></label>
+        <label class="opcao"><input type="checkbox" formControlName="ativa" /> Edição ativa</label>
+      </div>
+      <fieldset class="secao">
+        <legend>Lojas participantes</legend>
+        <div class="lojas">
+          @for (loja of lojas(); track loja.sapLoja) {
+            <label class="opcao"><input type="checkbox" [checked]="form.controls.lojas.value.includes(loja.sapLoja)"
+              (change)="marcarLoja($event, loja.sapLoja)" /> {{ loja.sapLoja }} · {{ loja.nome }}</label>
+          }
+        </div>
+      </fieldset>
+      <fieldset class="secao">
+        <legend>Mix da edição</legend>
+        @if (edicao()) {
+          <label class="opcao"><input type="checkbox" formControlName="preservarMix" /> Preservar os produtos já cadastrados nesta edição</label>
+          <p class="ajuda">{{ edicao()!.produtos.length }} produtos por loja no cadastro atual. A substituição do mix será validada ao salvar.</p>
+        }
+        @if (!form.controls.preservarMix.value) {
+          <div class="campos">
+            <div class="campo"><span>Classificações participantes</span>
+              <app-filtro-classificacao-produto inputId="war-edicao-classificacao" [selecionados]="form.controls.classificacoes.value"
+                [exibirChips]="true" (aplicarSelecao)="form.controls.classificacoes.setValue($event)" />
+            </div>
+            <label>SKUs específicos<textarea formControlName="skus" rows="3" placeholder="Separe os códigos por vírgula, ponto e vírgula ou linha"></textarea></label>
+          </div>
+          @if (edicao()) {
+            <div class="busca"><label>Pesquisar produtos candidatos<input formControlName="termoProduto" placeholder="SKU ou descrição" /></label>
+              <button type="button" (click)="buscarProdutos()" [disabled]="carregandoProdutos()">Pesquisar</button>
+            </div>
+            @if (erroProdutos()) { <p class="erro" role="alert">{{ erroProdutos() }}</p> }
+            @if (carregandoProdutos()) { <p role="status">Consultando produtos...</p> }
+            <div class="produtos">
+              @for (produto of produtos(); track produto.sapLoja + ':' + produto.idProduto) {
+                <label class="opcao"><input type="checkbox" [checked]="produtoMarcado(produto)" (change)="selecionarProduto($event, produto)" />
+                  {{ produto.sku }} · {{ produto.descricao }} · Loja {{ produto.sapLoja }}</label>
+              }
+            </div>
+            @if (totalProdutos()) {
+              <div class="paginacao"><button type="button" (click)="buscarProdutos(pagina() - 1)" [disabled]="pagina() === 0 || carregandoProdutos()">Anterior</button>
+                <span>Página {{ pagina() + 1 }} · {{ totalProdutos() }} candidatos · {{ selecionados().length }} marcados</span>
+                <button type="button" (click)="buscarProdutos(pagina() + 1)" [disabled]="ultimaPagina() || carregandoProdutos()">Próxima</button>
+              </div>
+            }
+          } @else { <p class="ajuda">Os produtos correspondentes às classificações e aos SKUs serão validados no cadastro. Após salvar, também será possível escolher produtos individuais.</p> }
+        }
+      </fieldset>
+      <fieldset class="secao">
+        <legend>Metas totais por loja</legend>
+        <p class="ajuda">Deixe em branco as metas não definidas. Giro em percentual de 0 a 100.</p>
+        <div formArrayName="metas" class="linhas">
+          @for (meta of form.controls.metas.controls; track meta; let indice = $index) {
+            <div class="linha-meta" [formGroupName]="indice">
+              <label>Loja<select formControlName="sapLoja">@for (loja of lojas(); track loja.sapLoja) { <option [ngValue]="loja.sapLoja">{{ loja.sapLoja }} · {{ loja.nome }}</option> }</select></label>
+              <label>Faturamento (R$)<input type="number" formControlName="faturamento" min="0" step="0.01" /></label>
+              <label>Unidades<input type="number" formControlName="unidades" min="0" step="0.001" /></label>
+              <label>Giro (%)<input type="number" formControlName="giro" min="0" max="100" step="0.01" /></label>
+              <button type="button" (click)="form.controls.metas.removeAt(indice)" [attr.aria-label]="'Remover meta ' + (indice + 1)">Remover</button>
+            </div>
+          }
+        </div>
+        <button type="button" (click)="adicionarMeta()">Adicionar meta</button>
+      </fieldset>
+      <fieldset class="secao">
+        <legend>Metas diárias incrementais</legend>
+        <p class="ajuda">Cada linha informa a meta do dia relativo a D0. Os acumulados serão calculados pelo servidor.</p>
+        <div formArrayName="metasDiarias" class="linhas">
+          @for (meta of form.controls.metasDiarias.controls; track meta; let indice = $index) {
+            <div class="linha-meta" [formGroupName]="indice">
+              <label>Loja<select formControlName="sapLoja">@for (loja of lojas(); track loja.sapLoja) { <option [ngValue]="loja.sapLoja">{{ loja.sapLoja }} · {{ loja.nome }}</option> }</select></label>
+              <label>Dia relativo a D0<input type="number" formControlName="diaRelativo" step="1" /></label>
+              <label>Faturamento (R$)<input type="number" formControlName="faturamento" min="0" step="0.01" /></label>
+              <label>Unidades<input type="number" formControlName="unidades" min="0" step="0.001" /></label>
+              <button type="button" (click)="form.controls.metasDiarias.removeAt(indice)" [attr.aria-label]="'Remover meta diária ' + (indice + 1)">Remover</button>
+            </div>
+          }
+        </div>
+        <button type="button" (click)="adicionarMetaDia()">Adicionar meta diária</button>
+      </fieldset>
+      <fieldset class="secao">
+        <legend>Critérios da análise</legend>
+        <p class="ajuda">Campos em branco permanecem sem configuração. A validade das projeções e sugestões depende desses critérios e da qualidade das fontes.</p>
+        <div class="campos">
+          <label>Mínimo de dias observados<input type="number" min="1" step="1" formControlName="minimoDiasObservados" /></label>
+          <label>Mínimo de anos históricos<input type="number" min="1" step="1" formControlName="minimoAnosHistoricos" /></label>
+          <label>Prazo de transferência (dias)<input type="number" min="0" step="1" formControlName="prazoTransferenciaDias" /></label>
+          <label>Reserva (dias)<input type="number" min="0" step="0.1" formControlName="reservaDias" /></label>
+          <label>Tolerância de sobra (unidades)<input type="number" min="0" step="0.001" formControlName="toleranciaSobraUnidades" /></label>
+          <label>Tolerância de ruptura (unidades)<input type="number" min="0" step="0.001" formControlName="toleranciaRupturaUnidades" /></label>
+          <label>Defasagem máxima (dias)<input type="number" min="0" step="1" formControlName="maximoDiasDefasagem" /></label>
+        </div>
+      </fieldset>
+    </fieldset>
+    <footer><button type="button" (click)="fechar.emit()" [disabled]="salvando()">Cancelar</button>
+      <button type="submit" class="primario" [disabled]="salvando()">{{ salvando() ? 'Salvando...' : 'Salvar edição' }}</button>
+    </footer>
+  </form>
+</p-dialog>

@@ -1,0 +1,21 @@
+:host { display: block; min-width: 0; }
+.painel { overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-panel); }
+header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 16px; }
+h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+header span { color: var(--color-text-muted); font-size: .78rem; }
+:host ::ng-deep .tabela-destaques { min-width: 1850px; font-size: .78rem; }
+:host ::ng-deep .tabela-destaques th { white-space: nowrap; font-weight: 500; }
+:host ::ng-deep .tabela-destaques td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.descricao { min-width: 210px; max-width: 300px; white-space: normal; }
+button { min-height: 32px; border: 1px solid var(--color-border); border-radius: var(--radius-control); color: var(--color-primary-dark); background: transparent; padding: 5px 10px; }
+.compacto header { padding: 14px 18px 8px; }
+.compacto h2 { font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+.compacto header span { display: none; }
+.ranking-rolagem { overflow: auto; padding: 0 14px 12px; }
+.ranking-resumo { width: 100%; min-width: 440px; border-collapse: collapse; font-size: .78rem; }
+.ranking-resumo th { padding: 8px 6px; text-align: right; font-size: .68rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 500; }
+.ranking-resumo td { padding: 2px 6px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ranking-resumo th:first-child, .ranking-resumo td:first-child { text-align: left; white-space: normal; }
+.ranking-resumo button { border: 0; color: var(--color-text); padding: 3px 0; text-align: left; font-size: inherit; font-weight: 400; }
+.ranking-resumo button:hover { text-decoration: underline; }
+.posicao { color: #a45000; display: inline-block; min-width: 20px; font-weight: 600; }

@@ -1,0 +1,46 @@
+<section class="painel" [class.compacto]="compacto()">
+  <header><h2>{{ titulo() }}</h2><span>{{ linhas().length }} itens no recorte</span></header>
+  @if (compacto()) {
+    <div class="ranking-rolagem" tabindex="0" aria-label="Resumo dos destaques da campanha">
+      <table class="ranking-resumo">
+        <thead><tr><th scope="col">Produto</th><th scope="col">Giro</th><th scope="col">Preço</th><th scope="col">Vendido (un.)</th></tr></thead>
+        <tbody>
+          @for (item of linhas().slice(0, 5); track item.sku; let posicao = $index) {
+            <tr><td><span class="posicao">{{ posicao + 1 }}</span><button type="button" (click)="detalhe.emit(item)" [attr.aria-label]="'Consultar ' + item.descricao + ' por loja'">{{ item.descricao }}</button></td>
+              <td>{{ percentual(item.giro) }}</td><td>{{ moeda(item.preco) }}</td><td>{{ numero(item.unidades) }}</td></tr>
+          } @empty { <tr><td colspan="4">Nenhum destaque disponível neste recorte.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+  <p-table [value]="linhas()" [paginator]="linhas().length > 10" [rows]="10" [scrollable]="true"
+    scrollHeight="420px" tableStyleClass="tabela-destaques">
+    <ng-template #header><tr>
+      <th scope="col" pSortableColumn="sku">SKU <p-sortIcon field="sku" /></th>
+      <th scope="col" pSortableColumn="descricao">Produto <p-sortIcon field="descricao" /></th>
+      <th scope="col" pSortableColumn="giro">Giro <p-sortIcon field="giro" /></th>
+      <th scope="col" pSortableColumn="unidades">Vendido <p-sortIcon field="unidades" /></th>
+      <th scope="col" pSortableColumn="estoque">Estoque <p-sortIcon field="estoque" /></th>
+      <th scope="col" pSortableColumn="preco">Preço <p-sortIcon field="preco" /></th>
+      <th scope="col" pSortableColumn="faturamento">Faturamento <p-sortIcon field="faturamento" /></th>
+      <th scope="col" pSortableColumn="desvioGiro">Desvio do giro (p.p.) <p-sortIcon field="desvioGiro" /></th>
+      <th scope="col" pSortableColumn="mediaDiaria">Média/dia <p-sortIcon field="mediaDiaria" /></th>
+      <th scope="col" pSortableColumn="cobertura">Cobertura/dias <p-sortIcon field="cobertura" /></th>
+      <th scope="col" pSortableColumn="sobraProjetada">Sobra estimada <p-sortIcon field="sobraProjetada" /></th>
+      <th scope="col" pSortableColumn="valorSobra">Valor da sobra <p-sortIcon field="valorSobra" /></th>
+      <th scope="col" pSortableColumn="desvioMeta">Desvio da meta <p-sortIcon field="desvioMeta" /></th>
+      <th scope="col" pSortableColumn="risco">Risco <p-sortIcon field="risco" /></th>
+      <th scope="col">Ação sugerida</th><th scope="col">Detalhes</th>
+    </tr></ng-template>
+    <ng-template #body let-item><tr>
+      <td>{{ item.sku }}</td><td class="descricao">{{ item.descricao }}</td><td>{{ percentual(item.giro) }}</td>
+      <td>{{ numero(item.unidades) }}</td><td>{{ numero(item.estoque) }}</td><td>{{ moeda(item.preco) }}</td>
+      <td>{{ moeda(item.faturamento) }}</td><td>{{ pontosPercentuais(item.desvioGiro) }}</td><td>{{ numero(item.mediaDiaria) }}</td>
+      <td>{{ numero(item.cobertura) }}</td><td>{{ numero(item.sobraProjetada) }}</td><td>{{ moeda(item.valorSobra) }}</td>
+      <td>{{ percentual(item.desvioMeta) }}</td><td>{{ item.risco }}</td><td>{{ item.acao ?? 'Sem sugestão' }}</td>
+      <td><button type="button" (click)="detalhe.emit(item)" [attr.aria-label]="'Consultar ' + item.descricao + ' por loja'">Por loja</button></td>
+    </tr></ng-template>
+    <ng-template #emptymessage><tr><td colspan="16">Nenhum item disponível para este recorte. Confira também os avisos sobre as fontes.</td></tr></ng-template>
+  </p-table>
+  }
+</section>

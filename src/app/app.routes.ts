@@ -38,6 +38,12 @@ export const routes: Routes = [
         title: 'Vendas Diarias | Portal Grupo A2R2',
       },
       {
+        path: 'war-room',
+        loadComponent: () => import('./features/war-room/war-room.component')
+          .then(m => m.WarRoomComponent),
+        title: 'War Room sazonal | Portal Grupo A2R2',
+      },
+      {
         path: 'vendas/produtos',
         loadComponent: () =>
           import('./features/vendas/vendas-produtos.component').then(

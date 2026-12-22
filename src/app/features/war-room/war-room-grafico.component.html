@@ -1,0 +1,89 @@
+<article class="grafico-painel">
+  <header>
+    <div>
+      <h2>{{ grafico().titulo }}</h2>
+      <small>{{ grafico().sapLoja === null ? 'Consolidado das lojas selecionadas' : 'SAP ' + grafico().sapLoja }}</small>
+      <p class="metrica">{{ tituloMetrica() }}</p>
+      @if (inicioCampanha(); as inicio) {
+        <small class="periodo">Acumulado desde {{ data(inicio) }} · Corte em {{ data(corte()) }}</small>
+      }
+    </div>
+    <button type="button" [attr.aria-expanded]="expandido()" [attr.aria-controls]="'grafico-' + grafico().id"
+      (click)="expandido.set(!expandido())" [attr.aria-label]="(expandido() ? 'Recolher ' : 'Expandir ') + grafico().titulo">
+      <i [class]="expandido() ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" aria-hidden="true"></i>
+    </button>
+  </header>
+  @if (expandido()) {
+    <div [id]="'grafico-' + grafico().id">
+      <ul class="legenda" aria-label="Séries do gráfico">
+        @for (serie of linhas(); track serie.id) {
+          <li [class]="serie.classe"><span class="amostra" aria-hidden="true"></span>{{ serie.titulo }} · {{ tipo(serie.tipo) }}</li>
+        }
+      </ul>
+      @if (realizadoParcial()) {
+        <p class="observacao">Acumulado observado dos registros disponíveis. Há dias com cobertura ainda não confirmada.</p>
+      }
+      @if (possuiValores()) {
+        <div class="grafico-rolagem">
+          <svg viewBox="0 0 940 350" role="group" [attr.aria-label]="grafico().titulo + '. ' + tituloMetrica() + '. Eixo horizontal: dias relativos ao evento e datas da edição atual.'">
+            @for (marca of marcasY(); track marca.y) {
+              <line class="grade" [attr.x1]="area.esquerda" [attr.x2]="area.direita" [attr.y1]="marca.y" [attr.y2]="marca.y" />
+              <text class="eixo-y" [attr.x]="area.esquerda - 10" [attr.y]="marca.y + 4">{{ formatar(marca.valor) }}</text>
+            }
+            @for (marca of marcasX(); track marca.dia) {
+              <text class="eixo-x" [attr.x]="marca.x" y="245">{{ marca.rotulo }}</text>
+              @if (marca.data; as dataMarca) {
+                <text class="eixo-data" [attr.transform]="'translate(' + marca.x + ', 265) rotate(-50)'">{{ data(dataMarca) }}</text>
+              }
+            }
+            @if (xCorte() !== null) {
+              <line class="linha-corte" [attr.x1]="xCorte()" [attr.x2]="xCorte()" [attr.y1]="area.topo" [attr.y2]="area.base" />
+              <text class="rotulo-corte" [attr.x]="xCorte()" y="15">Corte</text>
+            }
+            @for (serie of linhas(); track serie.id) {
+              <g [class]="serie.classe">
+                <path class="serie-linha" [attr.d]="serie.caminho" aria-hidden="true" />
+                @for (ponto of serie.pontos; track ponto.diaRelativo) {
+                  @if (ponto[metrica()] !== null) {
+                    <circle class="ponto" [attr.cx]="x(ponto)" [attr.cy]="y(ponto)" r="3" tabindex="0" role="img"
+                      [attr.aria-label]="descricao(serie, ponto)" (mouseenter)="dica.set(descricao(serie, ponto))"
+                      (mouseleave)="dica.set(null)" (focus)="dica.set(descricao(serie, ponto))" (blur)="dica.set(null)">
+                      <title>{{ descricao(serie, ponto) }}</title>
+                    </circle>
+                  }
+                }
+              </g>
+            }
+            @for (rotulo of rotulos(); track rotulo.id) {
+              <g [class]="rotulo.classe" class="valor-final" role="img" [attr.aria-label]="rotulo.descricao">
+                <title>{{ rotulo.descricao }}</title>
+                <line class="ligacao" [attr.x1]="rotulo.pontoX" [attr.y1]="rotulo.pontoY" [attr.x2]="rotulo.x + 56" [attr.y2]="rotulo.y" />
+                <rect [attr.x]="rotulo.x" [attr.y]="rotulo.y - 10" width="112" height="21" rx="4" />
+                <text [attr.x]="rotulo.x + 56" [attr.y]="rotulo.y + 4">{{ rotulo.texto }}</text>
+              </g>
+            }
+          </svg>
+        </div>
+        <p class="dica" aria-live="polite">{{ dica() ?? 'Passe sobre um ponto ou use o teclado para consultar a data original e o valor.' }}</p>
+      } @else {
+        <p class="vazio">Sem valores disponíveis para esta métrica e este recorte.</p>
+      }
+      <details class="alternativa-tabular">
+        <summary>Consultar valores e datas em tabela</summary>
+        <div class="tabela-rolagem" tabindex="0" [attr.aria-label]="'Valores de ' + grafico().titulo">
+          <table>
+            <caption>{{ grafico().titulo }} · {{ tituloMetrica() }}</caption>
+            <thead><tr><th scope="col">Série</th><th scope="col">Tipo</th><th scope="col">Dia</th><th scope="col">Data original</th><th scope="col">{{ tituloMetrica() }}</th><th scope="col">Estado</th></tr></thead>
+            <tbody>
+              @for (serie of linhas(); track serie.id) {
+                @for (ponto of serie.pontos; track ponto.diaRelativo) {
+                  <tr><td>{{ serie.titulo }}</td><td>{{ tipo(serie.tipo) }}</td><td>{{ dia(ponto.diaRelativo) }}</td><td>{{ data(ponto.data) }}</td><td>{{ valor(ponto) }}</td><td>{{ ponto.status }}</td></tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  }
+</article>

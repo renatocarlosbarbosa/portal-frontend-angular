@@ -1,0 +1,150 @@
+<section class="war-room">
+  <header class="cabecalho">
+    <div class="titulo"><span class="sobretitulo">Comercial · Campanhas</span>
+      <div class="titulo-linha"><h1>War Room sazonal</h1><app-page-help ajudaId="war-room-ajuda" [texto]="ajuda" /></div>
+    </div>
+    <div class="acoes">
+      <button type="button" class="primario" (click)="consultar()" [disabled]="!edicao() || carregando() || carregandoEdicao()"><i class="pi pi-refresh" aria-hidden="true"></i>{{ carregando() ? 'Atualizando...' : 'Atualizar análise' }}</button>
+      @if (admin()) {
+        <button type="button" (click)="abrirCadastro(false)" [disabled]="inicializando()">Nova edição</button>
+        <button type="button" (click)="abrirCadastro(true)" [disabled]="!edicao() || carregandoEdicao()">Editar edição</button>
+      }
+    </div>
+  </header>
+  @if (inicializando()) { <p class="estado" role="status">Carregando campanhas e lojas autorizadas...</p> }
+  @if (erro()) { <div class="estado erro" role="alert">{{ erro() }}
+    <button type="button" (click)="tentarNovamente()" [disabled]="carregando() || inicializando()">Tentar novamente</button></div> }
+  @if (mensagem()) { <p class="estado" role="status">{{ mensagem() }}</p> }
+  @if (!inicializando() && !campanhas().length && !erro()) {
+    <div class="estado"><h2>Nenhuma campanha cadastrada</h2><p>{{ admin() ? 'Use Nova edição para cadastrar uma campanha, suas datas, lojas e produtos participantes.' : 'Aguarde o cadastro de uma campanha pelo administrador.' }}</p></div>
+  }
+  @if (campanhas().length) {
+    <details class="filtros-expansiveis"><summary>Filtros da análise · {{ campanhaAtual() }} {{ edicao()?.ano }}</summary>
+    <form [formGroup]="filtros" (ngSubmit)="consultar()" class="filtros">
+      <div class="grade-filtros">
+        <label>Campanha<select formControlName="campanhaId" (change)="selecionarCampanha(filtros.controls.campanhaId.value)">
+          @for (campanha of campanhas(); track campanha.id) { <option [ngValue]="campanha.id">{{ campanha.nome }}{{ campanha.ativa ? '' : ' (inativa)' }}</option> }
+        </select></label>
+        <label>Ano da edição<select formControlName="edicaoId" (change)="carregarEdicao(filtros.controls.edicaoId.value)" [attr.disabled]="!edicoes().length ? '' : null">
+          @for (edicao of edicoes(); track edicao.id) { <option [ngValue]="edicao.id">{{ edicao.ano }}{{ edicao.ativa ? '' : ' (inativa)' }}</option> }
+        </select></label>
+        <label>Janela dos gráficos<select formControlName="dias">
+          <option [ngValue]="-1">Desde o início da campanha</option>
+          @for (dias of janelas; track dias) { <option [ngValue]="dias">{{ dias }} dias</option> }
+          @if (edicao() && !janelas.includes(edicao()!.diasAcompanhamento)) { <option [ngValue]="edicao()!.diasAcompanhamento">{{ edicao()!.diasAcompanhamento }} dias da edição</option> }
+          <option [ngValue]="0">Personalizada</option>
+        </select></label>
+        @if (filtros.controls.dias.value === 0) { <label>Início da janela<input type="date" formControlName="inicio" [max]="filtros.controls.corte.value" /></label> }
+        <label>Data de corte<input type="date" formControlName="corte" [max]="hoje" required /></label>
+        <label>Visualização<select formControlName="visualizacao"><option value="GRUPO_LOJAS">Grupo e lojas</option><option value="GRUPO">Somente grupo</option><option value="LOJA">Uma loja</option></select></label>
+        <div class="campo"><span>Classificação</span><app-filtro-classificacao-produto inputId="war-room-classificacao"
+          [selecionados]="filtros.controls.classificacoes.value" [exibirChips]="true" (aplicarSelecao)="filtros.controls.classificacoes.setValue($event)" /></div>
+        <label>SKU exato<input formControlName="sku" placeholder="Todos os produtos da edição" /></label>
+        <label>Critério de lojas<select formControlName="criterioLojas"><option value="TODAS">Todas as lojas do recorte</option><option value="SSS">Mesmas lojas (SSS)</option></select></label>
+        <label>Comparação de mix<select formControlName="criterioMix"><option value="COMPLETO">Mix completo</option><option value="COMUM">Somente mix comum</option></select></label>
+        <label>Destaques por lista<select formControlName="ranking"><option [ngValue]="5">Top 5</option><option [ngValue]="10">Top 10</option><option [ngValue]="20">Top 20</option><option [ngValue]="50">Top 50</option></select></label>
+        <label>Prioridade dos destaques<select formControlName="ordenacao"><option value="GIRO">Giro</option><option value="ESTOQUE">Estoque</option><option value="COBERTURA">Cobertura</option><option value="DESVIO">Desvio</option><option value="FATURAMENTO">Faturamento</option><option value="RISCO">Risco</option></select></label>
+      </div>
+      <div class="recortes">
+        <fieldset><legend>Lojas autorizadas da edição</legend>
+          <div class="opcoes"><button type="button" [class.selecionado]="!filtros.controls.lojas.value.length" (click)="filtros.controls.lojas.setValue([])">Todas as lojas disponíveis</button>
+            @for (loja of lojasDisponiveis(); track loja.sapLoja) {
+              <label class="opcao"><input type="checkbox" [checked]="filtros.controls.lojas.value.includes(loja.sapLoja)" (change)="marcarLoja($event, loja.sapLoja)" />{{ loja.sapLoja }} · {{ loja.nome }}</label>
+            }
+          </div>
+        </fieldset>
+        <fieldset><legend>Anos comparativos</legend><div class="opcoes">
+          @for (edicao of anosComparativos(); track edicao.id) {
+            <label class="opcao"><input type="checkbox" [checked]="filtros.controls.comparacoes.value.includes(edicao.ano)" (change)="marcarComparacao($event, edicao.ano)" />{{ edicao.ano }}</label>
+          } @empty { <span class="texto-suave">Nenhuma edição anterior cadastrada.</span> }
+        </div></fieldset>
+      </div>
+      <div class="filtros-rodape"><span>Acumulados desde o início comercial. A janela ajusta os gráficos.</span>
+        <button type="submit" class="primario" [disabled]="!edicao() || carregando() || carregandoEdicao()"><i class="pi pi-refresh" aria-hidden="true"></i>{{ carregando() ? 'Atualizando...' : 'Atualizar análise' }}</button>
+      </div>
+    </form>
+    </details>
+    @if (!edicoes().length && !carregandoEdicao()) { <p class="estado">Esta campanha ainda não possui edições cadastradas.</p> }
+    @if (carregandoEdicao()) { <p class="estado" role="status">Carregando configuração da edição...</p> }
+    @if (carregando()) { <p class="estado" role="status">Consultando vendas, estoque, comparativos e projeções...</p> }
+  }
+  @if (analise(); as dados) {
+    <div class="contexto"><span>Corte: <strong>{{ data(dados.corte) }}</strong></span><span>D0: {{ data(edicao()?.d0) }}</span>
+      <span>{{ dados.diasRestantes }} dias restantes</span><span>Fontes atualizadas: {{ dataHora(dados.atualizadoEm) }}</span>
+      <span>Consulta gerada: {{ dataHora(dados.geradoEm) }}</span></div>
+    @if (dados.avisos.length) {
+      <details class="avisos"><summary>Qualidade e disponibilidade dos dados · {{ dados.avisos.length }} aviso(s)</summary><ul>
+        @for (aviso of dados.avisos; track $index) { <li>{{ aviso.mensagem }}</li> }
+      </ul></details>
+    }
+    <header class="temporada"><span>{{ campanhaAtual() }} {{ edicao()?.ano }} · Resultado da campanha</span><h2>Evolução acumulada da temporada</h2></header>
+    <section class="controles-graficos" aria-label="Apresentação dos gráficos">
+      <label>Métrica dos gráficos<select [value]="metrica()" (change)="alterarMetrica($event)"><option value="faturamento">Receita acumulada (R$)</option><option value="unidades">Unidades acumuladas</option><option value="giro">Giro acumulado (%)</option></select></label>
+      <label class="opcao"><input type="checkbox" [checked]="escalaComum()" (change)="escalaComum.set(!escalaComum())" />Usar a mesma escala em todos os gráficos</label>
+      <p>Histórico e atual alinhados a D0. Meta e projeção têm traçados distintos.</p>
+    </section>
+    <section class="visao-executiva" aria-label="Resumo executivo da campanha">
+      <div class="indicadores resumo" aria-label="Indicadores principais">
+        @for (indicador of indicadoresResumo(); track indicador.id) {
+          <article class="indicador" [class.destaque]="indicador.id === 'FATURAMENTO' || indicador.id === 'GIRO'" [class.parcial]="indicador.status === 'PARCIAL'" [class.indisponivel]="indicador.status === 'INDISPONIVEL'">
+            <h2>{{ indicador.titulo }}</h2><strong>{{ formatarIndicador(indicador) }}</strong>
+            <span class="estado-indicador">{{ status(indicador.status) }}</span>
+            @if (indicador.motivo) { <p>{{ indicador.motivo }}</p> }
+          </article>
+        }
+      </div>
+      <div class="evolucao-principal">
+        @if (graficos()[0]; as grafico) {
+          <app-war-room-grafico [grafico]="grafico" [corte]="dados.corte" [inicioCampanha]="edicao()?.inicioComercial ?? null"
+            [metrica]="metrica()" [escalaCompartilhada]="escalaComum() ? escalaGlobal() : null" />
+        } @else { <p class="estado">Sem séries disponíveis para a janela e as lojas selecionadas.</p> }
+        <app-war-room-destaques titulo="Destaques da campanha · primeiros 5 do ranking selecionado" [compacto]="true" [itens]="positivos()" (detalhe)="detalhe.set($event)" />
+      </div>
+    </section>
+    <section class="indicadores complementares" aria-label="Indicadores complementares da campanha">
+      @for (indicador of indicadoresComplementares(); track indicador.id) {
+        <article class="indicador" [class.parcial]="indicador.status === 'PARCIAL'" [class.indisponivel]="indicador.status === 'INDISPONIVEL'">
+          <h2>{{ indicador.titulo }}</h2><strong>{{ formatarIndicador(indicador) }}</strong>
+          <span class="estado-indicador">{{ status(indicador.status) }}</span>
+          @if (indicador.motivo) { <p>{{ indicador.motivo }}</p> }
+        </article>
+      }
+    </section>
+    <section class="graficos" aria-label="Evolução da campanha por loja">
+      @for (grafico of graficos().slice(1); track grafico.id) {
+        <app-war-room-grafico [grafico]="grafico" [corte]="dados.corte" [inicioCampanha]="edicao()?.inicioComercial ?? null"
+          [metrica]="metrica()" [escalaCompartilhada]="escalaComum() ? escalaGlobal() : null" />
+      }
+    </section>
+    <app-war-room-destaques titulo="Destaques positivos" [itens]="positivos()" (detalhe)="detalhe.set($event)" />
+    <app-war-room-destaques titulo="Pontos de atenção" [itens]="negativos()" (detalhe)="detalhe.set($event)" />
+    <section class="painel transferencias"><header><h2>Sugestões de transferência</h2><p>Informativas: esta tela não movimenta estoque. Revise demanda, reserva e prazo antes de decidir.</p></header>
+      <p-table [value]="transferencias()" [scrollable]="true" scrollHeight="440px" [paginator]="transferencias().length > 10" [rows]="10" tableStyleClass="war-room-tabela-transferencias">
+        <ng-template #header><tr>
+          <th scope="col" pSortableColumn="sku">SKU <p-sortIcon field="sku" /></th><th scope="col">Produto</th><th scope="col">Origem</th><th scope="col">Destino</th>
+          <th scope="col">Estoque origem</th><th scope="col">Estoque destino</th><th scope="col">Giro origem</th><th scope="col">Giro destino</th>
+          <th scope="col">Demanda origem</th><th scope="col">Demanda destino após chegada</th><th scope="col" pSortableColumn="quantidade">Quantidade <p-sortIcon field="quantidade" /></th>
+          <th scope="col">Saldo origem na chegada</th><th scope="col">Saldo destino na chegada</th><th scope="col" pSortableColumn="potencialVenda">Potencial de venda <p-sortIcon field="potencialVenda" /></th><th scope="col">Prazo</th>
+        </tr></ng-template>
+        <ng-template #body let-item><tr><td>{{ item.sku }}</td><td>{{ item.descricao }}</td><td>{{ item.sapOrigem }} · {{ item.origem }}</td><td>{{ item.sapDestino }} · {{ item.destino }}</td>
+          <td>{{ numero(item.estoqueOrigem) }}</td><td>{{ numero(item.estoqueDestino) }}</td><td>{{ percentual(item.giroOrigem) }}</td><td>{{ percentual(item.giroDestino) }}</td>
+          <td>{{ numero(item.demandaOrigem) }}</td><td>{{ numero(item.demandaDestino) }}</td><td>{{ numero(item.quantidade) }}</td><td>{{ numero(item.estoqueOrigemApos) }}</td>
+          <td>{{ numero(item.estoqueDestinoApos) }}</td><td>{{ moeda(item.potencialVenda) }}</td><td>{{ item.prazoDias }} dias</td></tr></ng-template>
+        <ng-template #emptymessage><tr><td colspan="15">Não há sugestões elegíveis neste recorte. Consulte os avisos e a configuração dos critérios.</td></tr></ng-template>
+      </p-table>
+    </section>
+    <details class="metodologia"><summary>Critérios e método desta análise</summary><p>{{ dados.criterioComparacao }}</p><p>{{ dados.metodoProjecao }}</p></details>
+  }
+</section>
+@if (admin()) {
+  <app-war-room-edicao [visivel]="cadastroVisivel()" [edicao]="edicaoCadastro()" [campanhaId]="filtros.controls.campanhaId.value || null"
+    [campanhas]="campanhas()" [lojas]="lojasAutorizadas()" (fechar)="cadastroVisivel.set(false)" (salvo)="edicaoSalva($event)" />
+}
+<p-dialog [visible]="detalhe() !== null" [modal]="true" [header]="detalhe()?.descricao ?? 'Detalhes por loja'"
+  styleClass="war-room-detalhe-dialog" (onHide)="detalhe.set(null)">
+  <p-table [value]="lojasDetalhe()" [scrollable]="true" scrollHeight="400px">
+    <ng-template #header><tr><th scope="col">Loja</th><th scope="col">Vendido</th><th scope="col">Estoque</th><th scope="col">Giro</th><th scope="col">Demanda estimada</th><th scope="col">Estado</th></tr></ng-template>
+    <ng-template #body let-loja><tr><td>{{ loja.sapLoja }} · {{ loja.nome }}</td><td>{{ numero(loja.unidades) }}</td><td>{{ numero(loja.estoque) }}</td><td>{{ percentual(loja.giro) }}</td><td>{{ numero(loja.demandaProjetada) }}</td><td>{{ status(loja.status) }}</td></tr></ng-template>
+    <ng-template #emptymessage><tr><td colspan="6">Sem detalhamento disponível.</td></tr></ng-template>
+  </p-table>
+</p-dialog>
